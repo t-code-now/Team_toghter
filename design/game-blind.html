@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>צוות+ – המתאר העיוור</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --primary: #2563EB; --primary-press: #1D4ED8; --primary-soft: #DBEAFE;
+    --yellow: #F59E0B; --yellow-soft: #FEF3C7; --yellow-ink: #92400E;
+    --bg: #FFFBEB; --card: #FFFFFF; --fg: #0F172A; --muted: #475569; --line: #E2E8F0;
+    --ok: #059669; --ok-soft: #D1FAE5; --bad: #B91C1C; --bad-soft: #FEE2E2;
+    --c-blue: #2563EB; --c-pink: #DB2777; --c-yellow: #F59E0B; --c-green: #059669;
+    --shadow-card: 0 1px 2px rgba(15,23,42,.06), 0 8px 20px -8px rgba(180,83,9,.25);
+    --head: "Fredoka", "Rubik", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--fg); font-family: "Rubik", system-ui, sans-serif; font-size: 16px; line-height: 1.5; min-height: 100vh; }
+  h1, h2, h3, p { margin: 0; }
+  [hidden] { display: none !important; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  :focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+  [tabindex="-1"]:focus { outline: none; }
+  .muted { color: var(--muted); }
+  .card { background: var(--card); border-radius: 20px; box-shadow: var(--shadow-card); padding: 20px; }
+  svg.i { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  .btn { min-height: 48px; padding: 0 22px; border: 0; border-radius: 14px; cursor: pointer; font: inherit; font-weight: 700; font-size: 17px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--primary); color: #fff;
+    box-shadow: 0 4px 0 var(--primary-press); transition: transform .18s ease-out, box-shadow .18s ease-out; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--primary-press); }
+  .btn.alt { background: #fff; color: var(--primary-press); box-shadow: 0 4px 0 var(--primary-soft), inset 0 0 0 2px var(--primary-soft); }
+  .btn-ghost { background: transparent; border: 0; color: var(--primary-press); font: inherit; font-weight: 700; min-height: 44px; padding: 0 12px; border-radius: 12px; cursor: pointer; }
+  .btn-ghost:hover { background: var(--primary-soft); }
+
+  /* ---- מתג הדגמה ---- */
+  .demo { position: sticky; top: 0; z-index: 5; background: var(--fg); color: #fff; font-size: 14px; padding: 8px 16px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .demo [role=tablist] { display: inline-flex; background: #1E293B; border-radius: 10px; padding: 3px; }
+  .demo button { background: transparent; color: #CBD5E1; border: 0; font: inherit; padding: 6px 12px; border-radius: 8px; cursor: pointer; min-height: 36px; }
+  .demo button[aria-selected=true] { background: #fff; color: var(--fg); font-weight: 700; }
+
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px 48px; }
+  .gamebar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .gamebar .title { display: flex; align-items: center; gap: 10px; }
+  .gamebar .badge { width: 44px; height: 44px; border-radius: 14px; background: #fff; color: var(--yellow-ink); display: grid; place-items: center; box-shadow: var(--shadow-card); }
+  .gamebar h1 { font-family: var(--head); font-weight: 600; font-size: 24px; }
+  .round { font-size: 14px; font-weight: 700; color: var(--yellow-ink); }
+  .timer { display: inline-flex; align-items: center; gap: 8px; background: #fff; border-radius: 999px; padding: 6px 14px; font-family: var(--head); font-weight: 700; font-size: 22px; box-shadow: var(--shadow-card); font-variant-numeric: tabular-nums; }
+  .timer.low { color: var(--bad); }
+
+  /* ---- פתיחה ---- */
+  .intro { max-width: 640px; margin: 0 auto; text-align: center; }
+  .intro .card { padding: 28px; }
+  .intro h2 { font-family: var(--head); font-weight: 600; font-size: 30px; margin-bottom: 6px; }
+  .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 20px 0; text-align: right; }
+  .roles .r { border-radius: 16px; padding: 16px; background: #F8FAFC; }
+  .roles .r.me { background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); }
+  .roles .who { font-size: 13px; font-weight: 700; color: var(--muted); }
+  .roles .me .who { color: var(--primary-press); }
+  .roles h3 { font-family: var(--head); font-weight: 600; font-size: 20px; margin: 4px 0; }
+  .rules { text-align: right; list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 8px; }
+  .rules li { display: flex; gap: 10px; align-items: flex-start; }
+  .rules svg { color: var(--ok); margin-top: 2px; }
+  .ready { display: flex; justify-content: center; gap: 16px; margin-bottom: 16px; font-size: 15px; }
+  .ready span { display: inline-flex; align-items: center; gap: 6px; }
+  .ready .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+  .ready .dot.on { background: var(--ok); }
+
+  /* ---- משחק ---- */
+  .play { display: grid; gap: 16px; grid-template-columns: 1fr; }
+  @media (min-width: 860px) { .play { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; } }
+  .board-card { display: grid; justify-items: center; gap: 12px; }
+  #board-slot { width: 100%; display: grid; justify-items: center; }
+  .board-card .label { font-weight: 700; display: inline-flex; gap: 8px; align-items: center; }
+  .grid { --n: 5; display: grid; grid-template-columns: repeat(var(--n), 1fr); grid-template-rows: repeat(var(--n), 1fr); gap: 6px; width: min(100%, 440px); aspect-ratio: 1; direction: ltr; }
+  .cell { border: 0; border-radius: 12px; background: #F1F5F9; display: grid; place-items: center; padding: 0; position: relative; }
+  button.cell { cursor: pointer; transition: background .15s, transform .15s; }
+  button.cell:hover { background: #E2E8F0; }
+  button.cell:active { transform: scale(.96); }
+  .cell svg { width: 70%; height: 70%; }
+  .cell.ok { box-shadow: inset 0 0 0 3px var(--ok); }
+  .cell.bad { box-shadow: inset 0 0 0 3px var(--bad); }
+  .cell.miss { box-shadow: inset 0 0 0 3px var(--bad); }
+  .cell.miss svg { opacity: .35; }
+  .cell .mark { position: absolute; top: 4px; right: 4px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+  .cell .mark svg { width: 12px; height: 12px; stroke: #fff; stroke-width: 3; }
+  .hidden-board { width: min(100%, 440px); aspect-ratio: 1; border-radius: 16px; background: repeating-linear-gradient(45deg, #F1F5F9 0 14px, #E2E8F0 14px 28px);
+    display: grid; place-content: center; text-align: center; gap: 8px; color: var(--muted); padding: 24px; }
+  .hidden-board svg { width: 48px; height: 48px; margin: 0 auto; }
+
+  .side { display: grid; gap: 16px; }
+  .side h2 { font-size: 17px; font-weight: 700; margin-bottom: 10px; }
+  .tips { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; font-size: 15px; }
+  .tips li { display: flex; gap: 10px; }
+  .tips b { color: var(--yellow-ink); }
+  .status { display: flex; gap: 10px; align-items: center; font-size: 15px; }
+  .status .pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 rgba(5,150,105,.5); animation: pulse 1.6s infinite; flex: none; }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 8px rgba(5,150,105,0); } 100% { box-shadow: 0 0 0 0 rgba(5,150,105,0); } }
+
+  .picker { display: grid; gap: 14px; }
+  .picker fieldset { border: 0; padding: 0; margin: 0; }
+  .picker legend { font-weight: 700; font-size: 15px; margin-bottom: 8px; padding: 0; }
+  .opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .opt { border: 0; border-radius: 12px; background: #F1F5F9; min-height: 64px; cursor: pointer; display: grid; place-items: center; gap: 2px; padding: 6px 2px; font: inherit; font-size: 12px; color: var(--muted); }
+  .opt svg { width: 28px; height: 28px; }
+  .opt[aria-pressed=true] { background: #fff; box-shadow: inset 0 0 0 3px var(--fg); color: var(--fg); font-weight: 700; }
+  .swatch { width: 26px; height: 26px; border-radius: 50%; }
+  .preview { display: flex; align-items: center; gap: 10px; font-size: 15px; background: #F8FAFC; border-radius: 12px; padding: 10px 12px; }
+  .preview svg { width: 32px; height: 32px; }
+  .done-row { display: grid; gap: 8px; }
+
+  /* ---- תוצאה ---- */
+  .result { display: grid; gap: 16px; }
+  .result .head { text-align: center; }
+  .result h2 { font-family: var(--head); font-weight: 600; font-size: 30px; }
+  .big { font-family: var(--head); font-weight: 700; font-size: 64px; line-height: 1; color: var(--primary); }
+  .compare { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  @media (min-width: 720px) { .compare { grid-template-columns: 1fr 1fr; } }
+  .compare .card { display: grid; justify-items: center; gap: 10px; }
+  .compare .grid { width: min(100%, 340px); }
+  .legend { display: flex; gap: 16px; justify-content: center; font-size: 14px; flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 16px; height: 16px; border-radius: 4px; display: inline-block; }
+  .gain { display: flex; gap: 16px; align-items: center; justify-content: center; flex-wrap: wrap; text-align: center; }
+  .gain .k { font-size: 14px; color: var(--muted); }
+  .gain .v { font-family: var(--head); font-weight: 700; font-size: 26px; }
+  .reflect { display: grid; gap: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips button { border: 0; background: #F1F5F9; border-radius: 999px; padding: 8px 14px; min-height: 40px; font: inherit; cursor: pointer; }
+  .chips button[aria-pressed=true] { background: var(--primary); color: #fff; font-weight: 700; }
+  .actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  @media (max-width: 420px) { .roles { grid-template-columns: 1fr; } .grid { gap: 4px; } .cell { border-radius: 8px; } .big { font-size: 52px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="demo" aria-label="מצב הדגמה">
+  <span>הדגמה – לראות את המסך של:</span>
+  <div role="tablist">
+    <button role="tab" aria-selected="true" data-view="yoni">יוני (מתאר)</button>
+    <button role="tab" aria-selected="false" data-view="noa">נועה (בונה)</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="gamebar">
+    <div class="title">
+      <div class="badge" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg></div>
+      <div><h1>המתאר העיוור</h1><div class="round" id="round-label">סיבוב 1 מתוך 2</div></div>
+    </div>
+    <div class="timer" id="timer" hidden role="timer" aria-live="off">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>
+      <span id="time">2:30</span>
+    </div>
+  </header>
+
+  <!-- ===== פתיחה ===== -->
+  <section id="s-intro" class="intro" aria-labelledby="intro-h">
+    <div class="card">
+      <h2 id="intro-h" tabindex="-1">רק ביחד אפשר להצליח</h2>
+      <p class="muted">אחד רואה את הלוח, השני בונה אותו. בלי להציץ!</p>
+      <div class="roles">
+        <div class="r" data-role="describer"><div class="who"></div><h3>המתאר/ת</h3><p>רואה את הלוח ומתאר/ת אותו במילים.</p></div>
+        <div class="r" data-role="builder"><div class="who"></div><h3>הבונה</h3><p>לא רואה את הלוח. מקשיב/ה, שואל/ת ובונה.</p></div>
+      </div>
+      <ul class="rules">
+        <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>מדברים בקול. מותר לשאול כמה שרוצים.</li>
+        <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>אסור להסתכל על המסך של השותף/ה.</li>
+        <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>2.5 דקות לסיבוב. בסיבוב השני מתחלפים.</li>
+      </ul>
+      <div class="ready" aria-live="polite">
+        <span><i class="dot on"></i>יוני</span>
+        <span><i class="dot" id="noa-dot"></i>נועה</span>
+        <span id="noa-ready" class="muted">מחכים לנועה…</span>
+      </div>
+      <button class="btn" type="button" id="start">אני מוכן/ה, מתחילים</button>
+    </div>
+  </section>
+
+  <!-- ===== משחק ===== -->
+  <section id="s-play" class="play" hidden>
+    <div class="card board-card">
+      <div class="label" id="board-label"></div>
+      <div id="board-slot"></div>
+      <p class="muted" id="board-hint" style="text-align:center;font-size:15px"></p>
+    </div>
+    <aside class="side" id="side"></aside>
+  </section>
+
+  <!-- ===== תוצאה ===== -->
+  <section id="s-result" class="result" hidden aria-labelledby="res-h">
+    <div class="card head">
+      <h2 id="res-h" tabindex="-1">איך הלך?</h2>
+      <p class="muted" id="res-sub"></p>
+      <div class="big" id="res-score" style="margin-top:8px"></div>
+      <p class="muted">דיוק בתקשורת</p>
+    </div>
+    <div class="compare">
+      <div class="card"><b>הלוח המקורי</b><div class="grid" id="cmp-target"></div></div>
+      <div class="card"><b id="cmp-built-label"></b><div class="grid" id="cmp-built"></div></div>
+    </div>
+    <div class="legend">
+      <span><i style="box-shadow:inset 0 0 0 3px var(--ok)"></i>נכון</span>
+      <span><i style="box-shadow:inset 0 0 0 3px var(--bad)"></i>לא תואם</span>
+      <span><i style="box-shadow:inset 0 0 0 3px var(--bad);opacity:.4"></i>חיוור = צורה שחסרה</span>
+    </div>
+    <div class="card gain">
+      <div><div class="k">רכיב "תקשורת" במדד הצוות</div><div class="v" id="gain-v"></div></div>
+    </div>
+    <div class="card reflect">
+      <b>מה הכי עזר לכם להבין אחד את השני?</b>
+      <div class="chips" id="chips">
+        <button type="button" aria-pressed="false">להתחיל מהפינות</button>
+        <button type="button" aria-pressed="false">לספור משבצות</button>
+        <button type="button" aria-pressed="false">לשאול שאלות</button>
+        <button type="button" aria-pressed="false">לחזור על מה ששמעתי</button>
+        <button type="button" aria-pressed="false">משהו אחר</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn" type="button" id="next"></button>
+      <button class="btn alt" type="button" id="again">משחקים שוב</button>
+    </div>
+  </section>
+</div>
+
+<script>
+  // ----- נתונים -----
+  const SHAPES = { circle: 'עיגול', square: 'ריבוע', triangle: 'משולש', star: 'כוכב' };
+  const COLORS = { blue: 'כחול', pink: 'ורוד', yellow: 'צהוב', green: 'ירוק' };
+  const HEX = { blue: 'var(--c-blue)', pink: 'var(--c-pink)', yellow: 'var(--c-yellow)', green: 'var(--c-green)' };
+  const ROUNDS = [
+    { describer: 'יוני', builder: 'נועה', target: { 0: ['star','yellow'], 6: ['circle','blue'], 12: ['square','pink'], 14: ['triangle','green'], 20: ['circle','pink'] } },
+    { describer: 'נועה', builder: 'יוני', target: { 4: ['triangle','blue'], 7: ['star','pink'], 11: ['square','yellow'], 17: ['circle','green'], 23: ['triangle','yellow'] } },
+  ];
+  const ROUND_SECONDS = 150;
+  const state = { round: 0, view: 'yoni', phase: 'intro', built: {}, tool: { shape: 'circle', color: 'blue' }, left: ROUND_SECONDS, timer: null, scores: [] };
+
+  function shapeSvg(shape, color) {
+    const f = HEX[color];
+    const inner = {
+      circle: `<circle cx="20" cy="20" r="15" fill="${f}"/>`,
+      square: `<rect x="6" y="6" width="28" height="28" rx="4" fill="${f}"/>`,
+      triangle: `<path d="M20 4 36 34H4z" fill="${f}" stroke-linejoin="round"/>`,
+      star: `<path d="M20 3l4.9 10.4 11.3 1.3-8.4 7.7 2.3 11.2L20 28l-10.1 5.6 2.3-11.2-8.4-7.7 11.3-1.3z" fill="${f}"/>`,
+    }[shape];
+    return `<svg viewBox="0 0 40 40" aria-hidden="true">${inner}</svg>`;
+  }
+  const cellName = i => `שורה ${Math.floor(i / 5) + 1}, עמודה ${i % 5 + 1}`;
+  const R = () => ROUNDS[state.round];
+  const myRole = () => (state.view === 'yoni') === (R().describer === 'יוני') ? 'describer' : 'builder';
+  const $ = id => document.getElementById(id);
+
+  // ----- לוחות -----
+  function renderGrid(el, items, { interactive = false, compareTo = null } = {}) {
+    el.innerHTML = '';
+    el.setAttribute('role', 'grid');
+    for (let i = 0; i < 25; i++) {
+      const it = items[i];
+      const c = document.createElement(interactive ? 'button' : 'div');
+      c.className = 'cell';
+      if (interactive) c.type = 'button';
+      let label = cellName(i) + (it ? `: ${SHAPES[it[0]]} ${COLORS[it[1]]}` : ': ריק');
+      if (it) c.innerHTML = shapeSvg(it[0], it[1]);
+      if (compareTo) {
+        const t = compareTo[i];
+        if (it && t && t[0] === it[0] && t[1] === it[1]) { c.classList.add('ok'); label += ' – נכון'; }
+        else if (it && !t) { c.classList.add('bad'); label += ' – לא היה כאן'; }
+        else if (it && t) { c.classList.add('bad'); label += ' – היה צריך ' + SHAPES[t[0]] + ' ' + COLORS[t[1]]; }
+        else if (!it && t) { c.classList.add('miss'); c.innerHTML = shapeSvg(t[0], t[1]); label += ' – חסר ' + SHAPES[t[0]] + ' ' + COLORS[t[1]]; }
+      }
+      c.setAttribute('aria-label', label);
+      if (interactive) c.addEventListener('click', () => place(i));
+      el.appendChild(c);
+    }
+  }
+
+  function place(i) {
+    const cur = state.built[i], t = state.tool;
+    if (cur && cur[0] === t.shape && cur[1] === t.color) delete state.built[i];
+    else state.built[i] = [t.shape, t.color];
+    renderPlay();
+    document.querySelectorAll('#board-slot .cell')[i].focus();
+  }
+
+  // ----- מסך המשחק לפי תפקיד -----
+  function renderPlay() {
+    const role = myRole(), r = R(), n = Object.keys(state.built).length;
+    const slot = $('board-slot'), side = $('side');
+    if (role === 'describer') {
+      $('board-label').innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>רק את/ה רואה את הלוח הזה`;
+      slot.innerHTML = '<div class="grid" id="g"></div>';
+      renderGrid($('g'), r.target);
+      $('board-hint').textContent = `תאר/י ל${r.builder} מה יש על הלוח ואיפה.`;
+      side.innerHTML = `
+        <div class="card"><div class="status" aria-live="polite"><span class="pulse" aria-hidden="true"></span><span>צורות על הלוח של ${r.builder}: ${n}</span></div></div>
+        <div class="card"><h2>טיפים למתאר/ת</h2><ul class="tips">
+          <li><b>1</b>התחל/י מהפינות, הן הכי קלות למצוא.</li>
+          <li><b>2</b>תגיד/י גם צורה וגם צבע.</li>
+          <li><b>3</b>בקש/י מ${r.builder} לחזור על מה שנאמר.</li></ul></div>`;
+    } else {
+      $('board-label').innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/></svg>הלוח שלך`;
+      slot.innerHTML = '<div class="grid" id="g"></div>';
+      renderGrid($('g'), state.built, { interactive: true });
+      $('board-hint').textContent = 'בחר/י צורה וצבע, ואז לחץ/י על משבצת. לחיצה נוספת מוחקת.';
+      const t = state.tool;
+      side.innerHTML = `
+        <div class="card picker">
+          <fieldset><legend>צורה</legend><div class="opts">${Object.keys(SHAPES).map(s =>
+            `<button type="button" class="opt" data-shape="${s}" aria-pressed="${t.shape === s}">${shapeSvg(s, 'blue').replace('var(--c-blue)', '#334155')}${SHAPES[s]}</button>`).join('')}</div></fieldset>
+          <fieldset><legend>צבע</legend><div class="opts">${Object.keys(COLORS).map(c =>
+            `<button type="button" class="opt" data-color="${c}" aria-pressed="${t.color === c}"><span class="swatch" style="background:${HEX[c]}"></span>${COLORS[c]}</button>`).join('')}</div></fieldset>
+          <div class="preview" aria-live="polite">${shapeSvg(t.shape, t.color)}<span>עכשיו מניחים: <b>${SHAPES[t.shape]} ${COLORS[t.color]}</b></span></div>
+        </div>
+        <div class="card done-row">
+          <span class="muted" style="font-size:15px">הנחת ${n} צורות</span>
+          <button class="btn" type="button" id="finish">סיימנו!</button>
+        </div>`;
+      side.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => { state.tool.shape = b.dataset.shape; renderPlay(); side.querySelector(`[data-shape=${b.dataset.shape}]`).focus(); });
+      side.querySelectorAll('[data-color]').forEach(b => b.onclick = () => { state.tool.color = b.dataset.color; renderPlay(); side.querySelector(`[data-color=${b.dataset.color}]`).focus(); });
+      $('finish').onclick = finish;
+    }
+  }
+
+  // ----- זרימה -----
+  function show(phase) {
+    state.phase = phase;
+    $('s-intro').hidden = phase !== 'intro';
+    $('s-play').hidden = phase !== 'play';
+    $('s-result').hidden = phase !== 'result';
+    $('timer').hidden = phase !== 'play';
+    $('round-label').textContent = `סיבוב ${state.round + 1} מתוך ${ROUNDS.length}`;
+    if (phase === 'intro') renderIntro();
+    if (phase === 'play') renderPlay();
+    if (phase === 'result') renderResult();
+  }
+  function renderIntro() {
+    const r = R();
+    document.querySelectorAll('.roles .r').forEach(el => {
+      const name = el.dataset.role === 'describer' ? r.describer : r.builder;
+      const mine = el.dataset.role === myRole();
+      el.classList.toggle('me', mine);
+      el.querySelector('.who').textContent = mine ? `את/ה (${name})` : name;
+    });
+    $('intro-h').textContent = state.round === 0 ? 'רק ביחד אפשר להצליח' : 'מתחלפים!';
+    setTimeout(() => { $('noa-dot').classList.add('on'); $('noa-ready').textContent = 'שניכם מוכנים!'; }, 1200);
+  }
+  function tick() {
+    state.left--;
+    const m = Math.floor(state.left / 60), s = String(state.left % 60).padStart(2, '0');
+    $('time').textContent = `${m}:${s}`;
+    $('timer').classList.toggle('low', state.left <= 30);
+    if (state.left === 30) $('timer').setAttribute('aria-live', 'polite');
+    if (state.left <= 0) finish();
+  }
+  function start() {
+    state.built = {}; state.left = ROUND_SECONDS; $('time').textContent = '2:30';
+    clearInterval(state.timer); state.timer = setInterval(tick, 1000);
+    show('play');
+  }
+  function finish() {
+    clearInterval(state.timer);
+    const t = R().target, b = state.built, keys = new Set([...Object.keys(t), ...Object.keys(b)]);
+    let hit = 0;
+    keys.forEach(k => { if (t[k] && b[k] && t[k][0] === b[k][0] && t[k][1] === b[k][1]) hit++; });
+    state.scores[state.round] = Math.round(100 * hit / keys.size);
+    show('result');
+  }
+  function renderResult() {
+    const r = R(), score = state.scores[state.round];
+    $('res-score').textContent = score + '%';
+    $('res-h').textContent = score >= 80 ? 'וואו, הבנתם אחד את השני!' : score >= 50 ? 'יפה, הרבה התחבר!' : 'התחלה טובה, ננסה שוב?';
+    $('res-sub').textContent = `תיאור: ${r.describer} · בנייה: ${r.builder}`;
+    $('cmp-built-label').textContent = `הלוח של ${r.builder}`;
+    renderGrid($('cmp-target'), r.target);
+    renderGrid($('cmp-built'), state.built, { compareTo: r.target });
+    const avg = Math.round(state.scores.filter(x => x != null).reduce((a, x) => a + x, 0) / state.scores.filter(x => x != null).length);
+    $('gain-v').textContent = `${avg} מתוך 100`;
+    const last = state.round === ROUNDS.length - 1;
+    $('next').textContent = last ? 'חזרה לבית' : 'סיבוב 2: מתחלפים';
+    $('res-h').focus();
+  }
+  $('start').onclick = start;
+  $('again').onclick = start;
+  $('next').onclick = () => {
+    if (state.round < ROUNDS.length - 1) { state.round++; show('intro'); $('intro-h').focus(); }
+    else location.href = 'student.html#home';
+  };
+  $('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
+
+  document.querySelectorAll('.demo [role=tab]').forEach(t => t.onclick = () => {
+    state.view = t.dataset.view;
+    document.querySelectorAll('.demo [role=tab]').forEach(x => x.setAttribute('aria-selected', x === t));
+    show(state.phase);
+  });
+  show('intro');
+</script>
+</body>
+</html>
