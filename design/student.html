@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>צוות+ – תלמיד</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --primary: #2563EB; --primary-press: #1D4ED8; --primary-soft: #DBEAFE;
+    --yellow: #F59E0B; --yellow-soft: #FEF3C7; --yellow-ink: #92400E;
+    --pink-soft: #FCE7F3; --pink-ink: #9D174D;
+    --bg: #EFF6FF; --card: #FFFFFF; --fg: #0F172A; --muted: #475569; --line: #E2E8F0;
+    --danger: #B91C1C; --danger-soft: #FEE2E2;
+    --s-research: #2563EB; --s-creative: #DB2777; --s-writing: #7C3AED; --s-organize: #059669;
+    --radius-card: 20px; --radius-btn: 14px;
+    --shadow-card: 0 1px 2px rgba(15,23,42,.06), 0 8px 20px -8px rgba(37,99,235,.25);
+    --head: "Fredoka", "Rubik", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--fg); font-family: "Rubik", system-ui, sans-serif; font-size: 16px; line-height: 1.5; min-height: 100vh; }
+  h1, h2, h3 { margin: 0; }
+  [hidden] { display: none !important; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .card { background: var(--card); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 20px; }
+  .muted { color: var(--muted); }
+  .btn { min-height: 48px; padding: 0 22px; border: 0; border-radius: var(--radius-btn); cursor: pointer;
+    font: inherit; font-weight: 700; font-size: 17px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    background: var(--primary); color: #fff; box-shadow: 0 4px 0 var(--primary-press);
+    transition: transform .18s ease-out, box-shadow .18s ease-out, opacity .18s; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--primary-press); }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; }
+  .btn-ghost { background: transparent; color: var(--primary-press); box-shadow: none; min-height: 44px; padding: 0 12px; }
+  .btn-ghost:hover { background: var(--primary-soft); transform: none; }
+  :focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+  [tabindex="-1"]:focus { outline: none; }
+  svg.i { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* ========== כניסה ========== */
+  .login { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+  .login .card { width: 100%; max-width: 440px; padding: 32px 28px; text-align: center; }
+  .logo { font-family: var(--head); font-weight: 700; font-size: 36px; color: var(--primary); margin-bottom: 4px; }
+  .logo span { color: var(--yellow); }
+  .login h1 { font-family: var(--head); font-weight: 600; font-size: 24px; margin: 20px 0 4px; }
+  .steps { display: flex; justify-content: center; gap: 8px; margin: 16px 0 4px; }
+  .steps i { width: 32px; height: 6px; border-radius: 3px; background: var(--line); }
+  .steps i.on { background: var(--primary); }
+  .codes { display: flex; justify-content: center; gap: 10px; margin: 20px 0 8px; direction: ltr; }
+  .codes input { width: 60px; height: 68px; text-align: center; font-family: var(--head); font-weight: 700; font-size: 30px;
+    border: 2px solid var(--line); border-radius: 16px; background: #F8FAFC; color: var(--fg); text-transform: uppercase;
+    transition: border-color .15s, background .15s; }
+  .codes input:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 4px var(--primary-soft); }
+  .codes.err input { border-color: var(--danger); }
+  .msg { min-height: 24px; font-size: 15px; margin: 0 0 12px; }
+  .msg.err { color: var(--danger); font-weight: 500; }
+  .class-pill { display: inline-flex; align-items: center; gap: 8px; background: var(--primary-soft); color: var(--primary-press);
+    padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: 15px; margin-top: 12px; }
+  .login .btn { width: 100%; margin-top: 4px; }
+  .login .hint { font-size: 14px; margin-top: 16px; }
+
+  /* ========== בית ========== */
+  .home { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+  .topbar .logo { font-size: 26px; margin: 0; }
+  .who { display: flex; align-items: center; gap: 10px; }
+  .avatar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--s-research); color: #fff;
+    font-family: var(--head); font-weight: 700; }
+  .hello { font-family: var(--head); font-weight: 600; font-size: 30px; }
+  .layout { display: grid; gap: 16px; grid-template-columns: 1fr; margin-top: 16px; }
+  @media (min-width: 860px) { .layout { grid-template-columns: 1.15fr 1fr; align-items: start; } .col { display: grid; gap: 16px; } }
+  .col { display: grid; gap: 16px; }
+  .card h2 { font-size: 17px; font-weight: 700; margin-bottom: 12px; }
+
+  .today { background: linear-gradient(135deg, #FFFBEB, #FEF3C7); }
+  .today .row { display: flex; gap: 16px; align-items: center; }
+  .today .icon { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; background: #fff; color: var(--yellow-ink); flex: none;
+    box-shadow: 0 4px 12px -4px rgba(245,158,11,.5); }
+  .today .icon svg { width: 32px; height: 32px; }
+  .today .tag { font-size: 13px; font-weight: 700; color: var(--yellow-ink); }
+  .today h3 { font-family: var(--head); font-weight: 600; font-size: 22px; }
+  .partner { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; }
+  .partner b { color: var(--fg); }
+  .today .btn { margin-top: 16px; }
+  .today .btn-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+  .score { display: flex; gap: 20px; align-items: center; }
+  .ring { width: 120px; height: 120px; flex: none; position: relative; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring .arc { transition: stroke-dasharray 1s ease-out; }
+  .ring .num { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .ring .num b { font-family: var(--head); font-size: 36px; line-height: 1; }
+  .ring .num small { font-size: 12px; color: var(--muted); }
+  .level { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 14px; font-weight: 700; background: var(--primary-soft); color: var(--primary-press); }
+  .ladder { list-style: none; padding: 0; margin: 12px 0 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; font-size: 12px; color: var(--muted); text-align: center; }
+  .ladder li::before { content: ""; display: block; height: 6px; border-radius: 3px; background: var(--line); margin-bottom: 4px; }
+  .ladder li.on::before { background: var(--primary); }
+  .ladder li.cur { color: var(--fg); font-weight: 700; }
+  .delta { display: inline-flex; align-items: center; gap: 4px; color: var(--s-organize); font-weight: 700; font-size: 14px; }
+  .delta svg { width: 16px; height: 16px; }
+
+  .stages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); position: relative; }
+  .stages::before { content: ""; position: absolute; top: 15px; right: 8%; left: 8%; height: 3px; background: var(--line); }
+  .stages li { position: relative; text-align: center; font-size: 13px; color: var(--muted); }
+  .stages .dot { display: grid; place-items: center; width: 32px; height: 32px; margin: 0 auto 6px; border-radius: 50%;
+    font-weight: 700; font-size: 14px; background: #fff; border: 2px solid var(--line); color: var(--muted); position: relative; }
+  .stages .done .dot { background: var(--s-organize); border-color: var(--s-organize); color: #fff; }
+  .stages .now .dot { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: 0 0 0 5px var(--primary-soft); }
+  .stages .now { color: var(--fg); font-weight: 700; }
+  .role { display: flex; gap: 12px; align-items: center; margin-top: 16px; padding: 12px; border-radius: 14px; background: #F8FAFC; }
+  .role .ri { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #D1FAE5; color: var(--s-organize); flex: none; }
+  .role b { display: block; }
+  .role span { font-size: 14px; }
+
+  .vs { display: grid; gap: 12px; }
+  .vs .line { display: grid; grid-template-columns: 56px 1fr 40px; gap: 10px; align-items: center; }
+  .vs .k { font-size: 15px; font-weight: 500; }
+  .vs .v { font-family: var(--head); font-weight: 700; font-size: 20px; text-align: left; }
+  .bar { height: 12px; border-radius: 6px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 6px; transition: width 1s ease-out; }
+  .insight { margin: 12px 0 0; font-size: 15px; }
+
+  .thanks { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  .thanks li { display: flex; gap: 10px; align-items: flex-start; }
+  .thanks .from { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 13px; font-weight: 700; flex: none; }
+  .thanks p { margin: 0; background: var(--pink-soft); color: var(--pink-ink); padding: 8px 12px; border-radius: 4px 14px 14px 14px; font-size: 15px; }
+  .thanks .btn-ghost { margin-top: 8px; }
+
+  @media (max-width: 420px) { .codes input { width: 54px; height: 62px; } .stages { font-size: 12px; } .score { gap: 14px; } .ring { width: 100px; height: 100px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<!-- ===================== כניסה ===================== -->
+<main id="login" class="login">
+  <div class="card">
+    <div class="logo">צוות<span>+</span></div>
+    <div class="steps" aria-hidden="true"><i class="on" id="dot1"></i><i id="dot2"></i></div>
+
+    <form id="form-class" novalidate>
+      <h1>מה קוד הכיתה?</h1>
+      <p class="muted" id="class-help">4 תווים. הקוד מופיע על הלוח.</p>
+      <fieldset class="codes" id="class-codes" aria-describedby="class-help class-msg" style="border:0;padding:0">
+        <legend class="sr-only">קוד כיתה</legend>
+      </fieldset>
+      <p class="msg" id="class-msg" role="alert" aria-live="assertive"></p>
+      <button class="btn" type="submit" id="class-go" disabled>המשך
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
+    </form>
+
+    <form id="form-personal" novalidate hidden>
+      <span class="class-pill">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width:18px;height:18px"><path d="M20 6 9 17l-5-5"/></svg>
+        <span id="class-name"></span>
+      </span>
+      <h1>ועכשיו הקוד האישי שלך</h1>
+      <p class="muted" id="personal-help">4 ספרות. קיבלת אותו מהמורה.</p>
+      <fieldset class="codes" id="personal-codes" aria-describedby="personal-help personal-msg" style="border:0;padding:0">
+        <legend class="sr-only">קוד אישי</legend>
+      </fieldset>
+      <p class="msg" id="personal-msg" role="alert" aria-live="assertive"></p>
+      <button class="btn" type="submit" id="personal-go" disabled>כניסה
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
+      <button class="btn btn-ghost" type="button" id="back">לא הכיתה שלי</button>
+    </form>
+
+    <p class="hint muted">לדוגמה: קוד כיתה <b dir="ltr">K7M2</b>, קוד אישי <b dir="ltr">1234</b></p>
+  </div>
+</main>
+
+<!-- ===================== בית ===================== -->
+<div id="home" class="home" hidden>
+  <header class="topbar">
+    <div class="logo">צוות<span>+</span></div>
+    <div class="who">
+      <span class="muted">ו׳2</span>
+      <div class="avatar" aria-hidden="true">יו</div>
+      <button class="btn btn-ghost" type="button" id="logout">יציאה</button>
+    </div>
+  </header>
+
+  <h1 class="hello" tabindex="-1" id="hello">היי יוני!</h1>
+  <p class="muted" style="margin:0">פרויקט "עיר של מחר" · שבוע 3 מתוך 5</p>
+
+  <div class="layout">
+    <div class="col">
+      <section class="card today" aria-labelledby="today-h">
+        <div class="row">
+          <div class="icon" aria-hidden="true">
+            <svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>
+          </div>
+          <div>
+            <div class="tag">החימום של היום · 5 דקות</div>
+            <h3 id="today-h">המתאר העיוור</h3>
+            <div class="partner muted">משחקים בזוג עם <b>נועה</b></div>
+          </div>
+        </div>
+        <p style="margin:12px 0 0">אחד מתאר ציור, השני מצייר בלי לראות. רק ביחד אפשר להצליח.</p>
+        <div class="btn-row">
+          <button class="btn" type="button">בואו נתחיל
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
+          <span class="muted" style="font-size:14px">נועה כבר מחכה</span>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="proj-h">
+        <h2 id="proj-h">איפה אנחנו בפרויקט</h2>
+        <ol class="stages">
+          <li class="done"><span class="dot"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M20 6 9 17l-5-5"/></svg></span>אבחון</li>
+          <li class="done"><span class="dot"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M20 6 9 17l-5-5"/></svg></span>שיבוץ</li>
+          <li class="done"><span class="dot"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M20 6 9 17l-5-5"/></svg></span>חימום</li>
+          <li class="now" aria-current="step"><span class="dot">4</span>פרויקט</li>
+          <li><span class="dot">5</span>שיקוף</li>
+          <li><span class="dot">6</span>אתגר</li>
+        </ol>
+        <div class="role">
+          <div class="ri" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg></div>
+          <div><b>התפקיד שלך: מנהל משימות</b><span class="muted">בזכות החוזקה שלך בארגון · 2 משימות פתוחות בלוח</span></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card" aria-labelledby="score-h">
+        <h2 id="score-h">מדד הצוות שלכם</h2>
+        <div class="score">
+          <div class="ring">
+            <svg viewBox="0 0 36 36" aria-hidden="true">
+              <circle cx="18" cy="18" r="15.5" fill="none" stroke="var(--line)" stroke-width="3.5"/>
+              <circle class="arc" id="arc" cx="18" cy="18" r="15.5" fill="none" stroke="var(--primary)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="0 97.4"/>
+            </svg>
+            <div class="num"><b id="score-num">62</b><small>מתוך 100</small></div>
+          </div>
+          <div>
+            <span class="level">סנכרון</span>
+            <p style="margin:8px 0 0">הצוות של יוני, נועה, איתי ומאיה</p>
+            <span class="delta"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>עלה ב־8 מהשבוע שעבר</span>
+          </div>
+        </div>
+        <ol class="ladder" aria-label="דרגה 3 מתוך 4">
+          <li class="on">ניצוץ</li><li class="on">חיבור</li><li class="on cur">סנכרון</li><li>מעגל סגור</li>
+        </ol>
+      </section>
+
+      <section class="card" aria-labelledby="vs-h">
+        <h2 id="vs-h">לבד מול ביחד</h2>
+        <div class="vs">
+          <div class="line"><span class="k">לבד</span><div class="bar"><i data-w="48" style="width:0;background:#94A3B8"></i></div><span class="v">48</span></div>
+          <div class="line"><span class="k">ביחד</span><div class="bar"><i data-w="71" style="width:0;background:var(--s-organize)"></i></div><span class="v">71</span></div>
+        </div>
+        <p class="insight muted">כשעבדת עם השותפים הגעת ל־23 נקודות יותר מאשר לבד.</p>
+      </section>
+
+      <section class="card" aria-labelledby="thx-h">
+        <h2 id="thx-h">תודות שקיבלת השבוע</h2>
+        <ul class="thanks">
+          <li><span class="from" style="background:var(--s-creative)" aria-hidden="true">נו</span><p><b>נועה:</b> "רעיון המפה היה שלך, בלעדיו לא היינו מסתדרים"</p></li>
+          <li><span class="from" style="background:var(--s-writing)" aria-hidden="true">אי</span><p><b>איתי:</b> "סידרת לנו את הלוח"</p></li>
+        </ul>
+        <button class="btn btn-ghost" type="button">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+          לתת תודה לחבר בצוות</button>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+  // נתוני הדגמה בלבד
+  const CLASSES = { K7M2: 'ו׳2 · המורה טל' };
+  const PERSONAL = { '1234': 'יוני' };
+
+  function buildCodes(fs, kind, onChange) {
+    const inputs = [];
+    for (let n = 0; n < 4; n++) {
+      const el = document.createElement('input');
+      el.maxLength = 2; el.autocomplete = 'off'; el.spellcheck = false;
+      el.addEventListener('focus', () => el.select());
+      el.inputMode = kind === 'digits' ? 'numeric' : 'text';
+      el.setAttribute('aria-label', `תו ${n + 1} מתוך 4`);
+      el.addEventListener('input', () => {
+        el.value = el.value.replace(kind === 'digits' ? /\D/g : /[^a-z0-9]/gi, '').toUpperCase().slice(-1);
+        if (el.value && n < 3) inputs[n + 1].focus();
+        onChange();
+      });
+      el.addEventListener('keydown', e => {
+        if (e.key === 'Backspace' && !el.value && n > 0) { inputs[n - 1].focus(); inputs[n - 1].value = ''; onChange(); e.preventDefault(); }
+        if (e.key === 'ArrowLeft' && n < 3) inputs[n + 1].focus();
+        if (e.key === 'ArrowRight' && n > 0) inputs[n - 1].focus();
+      });
+      el.addEventListener('paste', e => {
+        e.preventDefault();
+        const t = (e.clipboardData.getData('text') || '').replace(/\s/g, '').toUpperCase().slice(0, 4);
+        [...t].forEach((c, k) => inputs[k] && (inputs[k].value = c));
+        inputs[Math.min(t.length, 3)].focus(); onChange();
+      });
+      fs.appendChild(el); inputs.push(el);
+    }
+    return { get value() { return inputs.map(i => i.value).join(''); }, focus() { inputs[0].focus(); },
+      clear() { inputs.forEach(i => i.value = ''); }, inputs };
+  }
+
+  function setMsg(id, fs, text) {
+    const m = document.getElementById(id);
+    m.textContent = text; m.classList.toggle('err', !!text); fs.classList.toggle('err', !!text);
+  }
+
+  const classFs = document.getElementById('class-codes'), persFs = document.getElementById('personal-codes');
+  const classCode = buildCodes(classFs, 'text', () => { document.getElementById('class-go').disabled = classCode.value.length < 4; setMsg('class-msg', classFs, ''); });
+  const persCode = buildCodes(persFs, 'digits', () => { document.getElementById('personal-go').disabled = persCode.value.length < 4; setMsg('personal-msg', persFs, ''); });
+
+  document.getElementById('form-class').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = CLASSES[classCode.value];
+    if (!name) { setMsg('class-msg', classFs, 'לא מצאנו כיתה עם הקוד הזה. כדאי לבדוק שוב בלוח.'); classCode.focus(); return; }
+    document.getElementById('class-name').textContent = name;
+    document.getElementById('form-class').hidden = true;
+    document.getElementById('form-personal').hidden = false;
+    document.getElementById('dot2').classList.add('on');
+    persCode.focus();
+  });
+  document.getElementById('back').addEventListener('click', () => {
+    persCode.clear(); document.getElementById('personal-go').disabled = true;
+    document.getElementById('form-personal').hidden = true;
+    document.getElementById('form-class').hidden = false;
+    document.getElementById('dot2').classList.remove('on');
+    classCode.focus();
+  });
+  document.getElementById('form-personal').addEventListener('submit', e => {
+    e.preventDefault();
+    if (!PERSONAL[persCode.value]) { setMsg('personal-msg', persFs, 'הקוד האישי לא נכון. אם שכחת אותו, המורה יכול/ה לעזור.'); persCode.focus(); return; }
+    showHome();
+  });
+  document.getElementById('logout').addEventListener('click', () => {
+    document.getElementById('home').hidden = true; document.getElementById('login').hidden = false;
+    document.getElementById('back').click(); classCode.clear(); document.getElementById('class-go').disabled = true;
+  });
+
+  function showHome() {
+    document.getElementById('login').hidden = true;
+    document.getElementById('home').hidden = false;
+    document.getElementById('hello').focus();
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.getElementById('arc').setAttribute('stroke-dasharray', `${0.62 * 97.4} 97.4`);
+      document.querySelectorAll('.bar i').forEach(b => b.style.width = b.dataset.w + '%');
+    }));
+  }
+  if (location.hash === '#home') showHome(); else classCode.focus();
+</script>
+</body>
+</html>
