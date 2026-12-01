@@ -79,7 +79,7 @@
   .board-card { display: grid; justify-items: center; gap: 12px; }
   #board-slot { width: 100%; display: grid; justify-items: center; }
   .board-card .label { font-weight: 700; display: inline-flex; gap: 8px; align-items: center; }
-  .grid { --n: 5; display: grid; grid-template-columns: repeat(var(--n), 1fr); grid-template-rows: repeat(var(--n), 1fr); gap: 6px; width: min(100%, 440px); aspect-ratio: 1; direction: ltr; }
+  .grid { display: grid; grid-template-columns: repeat(var(--n, 5), 1fr); grid-template-rows: repeat(var(--n, 5), 1fr); gap: 6px; width: min(100%, 440px); aspect-ratio: 1; direction: ltr; }
   .cell { border: 0; border-radius: 12px; background: #F1F5F9; display: grid; place-items: center; padding: 0; position: relative; }
   button.cell { cursor: pointer; transition: background .15s, transform .15s; }
   button.cell:hover { background: #E2E8F0; }
@@ -114,7 +114,8 @@
   .swatch { width: 26px; height: 26px; border-radius: 50%; }
   .preview { display: flex; align-items: center; gap: 10px; font-size: 15px; background: #F8FAFC; border-radius: 12px; padding: 10px 12px; }
   .preview svg { width: 32px; height: 32px; }
-  .done-row { display: grid; gap: 8px; }
+  .board-foot { display: flex; align-items: center; gap: 16px; justify-content: center; flex-wrap: wrap; }
+  .board-foot:empty { display: none; }
 
   /* ---- תוצאה ---- */
   .result { display: grid; gap: 16px; }
@@ -137,6 +138,29 @@
   .chips button[aria-pressed=true] { background: var(--primary); color: #fff; font-weight: 700; }
   .actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 
+  /* ---- צ'אט ---- */
+  .chat { display: grid; gap: 10px; }
+  .chat h2 { display: flex; justify-content: space-between; align-items: center; margin: 0; }
+  .chat .left { font-size: 13px; font-weight: 700; color: var(--yellow-ink); background: var(--yellow-soft); border-radius: 999px; padding: 2px 10px; }
+  .chat .left.out { color: var(--bad); background: var(--bad-soft); }
+  .msgs { list-style: none; margin: 0; padding: 4px; display: flex; flex-direction: column; gap: 6px; height: 200px; overflow-y: auto;
+    background: #F8FAFC; border-radius: 14px; }
+  .msgs li { max-width: 85%; padding: 8px 12px; border-radius: 14px; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+  .msgs .mine { align-self: flex-start; background: var(--primary); color: #fff; border-bottom-right-radius: 4px; }
+  .msgs .theirs { align-self: flex-end; background: #fff; box-shadow: 0 1px 2px rgba(15,23,42,.08); border-bottom-left-radius: 4px; }
+  .msgs .who { display: block; font-size: 12px; font-weight: 700; opacity: .8; }
+  .msgs .empty { align-self: center; color: var(--muted); font-size: 14px; background: none; max-width: 100%; text-align: center; margin: auto 0; }
+  .compose { display: flex; gap: 8px; }
+  .compose input { flex: 1; min-width: 0; min-height: 48px; border: 2px solid var(--line); border-radius: 14px; padding: 0 14px; font: inherit; background: #fff; }
+  .compose input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+  .compose input:disabled { background: #F1F5F9; }
+  .compose .btn { padding: 0 16px; min-height: 48px; }
+  .quick { display: flex; flex-wrap: wrap; gap: 6px; }
+  .quick button { border: 0; background: var(--yellow-soft); color: var(--yellow-ink); border-radius: 999px; padding: 6px 12px; min-height: 36px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+  .quick button:hover { background: #FDE68A; }
+  .lvl { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; border-radius: 999px; padding: 2px 10px; background: var(--primary-soft); color: var(--primary-press); margin-inline-start: 6px; }
+  .lvl.gifted { background: #EDE9FE; color: #5B21B6; }
+
   @media (max-width: 420px) { .roles { grid-template-columns: 1fr; } .grid { gap: 4px; } .cell { border-radius: 8px; } .big { font-size: 52px; } }
   @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
 </style>
@@ -149,13 +173,18 @@
     <button role="tab" aria-selected="true" data-view="yoni">יוני (מתאר)</button>
     <button role="tab" aria-selected="false" data-view="noa">נועה (בונה)</button>
   </div>
+  <span>מצב כיתה:</span>
+  <div role="tablist">
+    <button role="tab" aria-selected="true" data-level="regular">רגיל</button>
+    <button role="tab" aria-selected="false" data-level="gifted">מחוננים</button>
+  </div>
 </div>
 
 <div class="wrap">
   <header class="gamebar">
     <div class="title">
       <div class="badge" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg></div>
-      <div><h1>המתאר העיוור</h1><div class="round" id="round-label">סיבוב 1 מתוך 2</div></div>
+      <div><h1>המתאר העיוור</h1><div class="round"><span id="round-label">סיבוב 1 מתוך 2</span><span class="lvl" id="lvl"></span></div></div>
     </div>
     <div class="timer" id="timer" hidden role="timer" aria-live="off">
       <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>
@@ -167,15 +196,13 @@
   <section id="s-intro" class="intro" aria-labelledby="intro-h">
     <div class="card">
       <h2 id="intro-h" tabindex="-1">רק ביחד אפשר להצליח</h2>
-      <p class="muted">אחד רואה את הלוח, השני בונה אותו. בלי להציץ!</p>
+      <p class="muted">אחד רואה את הלוח, השני בונה אותו. מדברים רק בצ'אט.</p>
       <div class="roles">
         <div class="r" data-role="describer"><div class="who"></div><h3>המתאר/ת</h3><p>רואה את הלוח ומתאר/ת אותו במילים.</p></div>
         <div class="r" data-role="builder"><div class="who"></div><h3>הבונה</h3><p>לא רואה את הלוח. מקשיב/ה, שואל/ת ובונה.</p></div>
       </div>
       <ul class="rules">
-        <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>מדברים בקול. מותר לשאול כמה שרוצים.</li>
-        <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>אסור להסתכל על המסך של השותף/ה.</li>
-        <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>2.5 דקות לסיבוב. בסיבוב השני מתחלפים.</li>
+        <li id="rules-list-anchor" hidden></li>
       </ul>
       <div class="ready" aria-live="polite">
         <span><i class="dot on"></i>יוני</span>
@@ -192,6 +219,7 @@
       <div class="label" id="board-label"></div>
       <div id="board-slot"></div>
       <p class="muted" id="board-hint" style="text-align:center;font-size:15px"></p>
+      <div id="board-foot" class="board-foot"></div>
     </div>
     <aside class="side" id="side"></aside>
   </section>
@@ -238,12 +266,23 @@
   const SHAPES = { circle: 'עיגול', square: 'ריבוע', triangle: 'משולש', star: 'כוכב' };
   const COLORS = { blue: 'כחול', pink: 'ורוד', yellow: 'צהוב', green: 'ירוק' };
   const HEX = { blue: 'var(--c-blue)', pink: 'var(--c-pink)', yellow: 'var(--c-yellow)', green: 'var(--c-green)' };
-  const ROUNDS = [
-    { describer: 'יוני', builder: 'נועה', target: { 0: ['star','yellow'], 6: ['circle','blue'], 12: ['square','pink'], 14: ['triangle','green'], 20: ['circle','pink'] } },
-    { describer: 'נועה', builder: 'יוני', target: { 4: ['triangle','blue'], 7: ['star','pink'], 11: ['square','yellow'], 17: ['circle','green'], 23: ['triangle','yellow'] } },
-  ];
-  const ROUND_SECONDS = 150;
-  const state = { round: 0, view: 'yoni', phase: 'intro', built: {}, tool: { shape: 'circle', color: 'blue' }, left: ROUND_SECONDS, timer: null, scores: [] };
+  // שתי רמות קושי. הרמה נקבעת לפי "מצב כיתה" במרכז הבקרה של המורה.
+  const LEVELS = {
+    regular: { name: 'רגיל', n: 5, seconds: 150, msgLimit: null,
+      rules: ['כותבים בצ\'אט. מותר לשאול כמה שרוצים.', 'אסור להסתכל על המסך של השותף/ה.', '2.5 דקות לסיבוב. בסיבוב השני מתחלפים.'],
+      rounds: [
+        { 0: ['star','yellow'], 6: ['circle','blue'], 12: ['square','pink'], 14: ['triangle','green'], 20: ['circle','pink'] },
+        { 4: ['triangle','blue'], 7: ['star','pink'], 11: ['square','yellow'], 17: ['circle','green'], 23: ['triangle','yellow'] } ] },
+    gifted: { name: 'מחוננים', n: 6, seconds: 180, msgLimit: 12,
+      rules: ['לוח 6×6 עם 8 צורות.', 'למתאר/ת יש רק 12 הודעות. כל מילה צריכה לעבוד.', 'הבונה יכול/ה לשאול בלי הגבלה.', '3 דקות לסיבוב. בסיבוב השני מתחלפים.'],
+      rounds: [
+        { 0: ['star','yellow'], 3: ['circle','blue'], 8: ['square','pink'], 14: ['triangle','green'], 17: ['star','blue'], 22: ['circle','green'], 27: ['triangle','pink'], 33: ['square','yellow'] },
+        { 2: ['triangle','blue'], 5: ['circle','pink'], 9: ['star','green'], 13: ['square','blue'], 19: ['circle','yellow'], 24: ['triangle','yellow'], 30: ['star','pink'], 35: ['square','green'] } ] },
+  };
+  const PAIR = [{ describer: 'יוני', builder: 'נועה' }, { describer: 'נועה', builder: 'יוני' }];
+  const state = { level: 'regular', round: 0, view: 'yoni', phase: 'intro', built: {}, chat: [], tool: { shape: 'circle', color: 'blue' }, left: 150, timer: null, scores: [] };
+  const L = () => LEVELS[state.level];
+  const ROUNDS = PAIR; // לאורך הקוד: R() מחזיר את התפקידים + לוח המטרה של הרמה
 
   function shapeSvg(shape, color) {
     const f = HEX[color];
@@ -255,16 +294,20 @@
     }[shape];
     return `<svg viewBox="0 0 40 40" aria-hidden="true">${inner}</svg>`;
   }
-  const cellName = i => `שורה ${Math.floor(i / 5) + 1}, עמודה ${i % 5 + 1}`;
-  const R = () => ROUNDS[state.round];
+  const cellName = i => `שורה ${Math.floor(i / L().n) + 1}, עמודה ${i % L().n + 1}`;
+  const R = () => ({ ...PAIR[state.round], target: L().rounds[state.round] });
+  const me = () => state.view === 'yoni' ? 'יוני' : 'נועה';
+  const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const myRole = () => (state.view === 'yoni') === (R().describer === 'יוני') ? 'describer' : 'builder';
   const $ = id => document.getElementById(id);
 
   // ----- לוחות -----
   function renderGrid(el, items, { interactive = false, compareTo = null } = {}) {
     el.innerHTML = '';
+    const n = L().n;
+    el.style.setProperty('--n', n);
     el.setAttribute('role', 'grid');
-    for (let i = 0; i < 25; i++) {
+    for (let i = 0; i < n * n; i++) {
       const it = items[i];
       const c = document.createElement(interactive ? 'button' : 'div');
       c.className = 'cell';
@@ -292,6 +335,39 @@
     document.querySelectorAll('#board-slot .cell')[i].focus();
   }
 
+  // ----- צ'אט -----
+  function describerSent() { return state.chat.filter(m => m.from === R().describer).length; }
+  function chatHtml(role) {
+    const lim = L().msgLimit, used = describerSent();
+    const left = lim ? lim - used : null;
+    const blocked = role === 'describer' && lim && left <= 0;
+    const counter = lim && role === 'describer' ? `<span class="left ${left <= 3 ? 'out' : ''}" aria-live="polite">נשארו ${left} הודעות</span>` : '';
+    const list = state.chat.length ? state.chat.map(m =>
+      `<li class="${m.from === me() ? 'mine' : 'theirs'}"><span class="who">${m.from === me() ? 'את/ה' : m.from}</span>${esc(m.text)}</li>`).join('')
+      : `<li class="empty">${role === 'describer' ? 'התחל/י לתאר. למשל: "בפינה הימנית העליונה יש…"' : 'כאן יופיעו ההודעות של ' + R().describer}</li>`;
+    const quick = role === 'builder' ? `<div class="quick" aria-label="תשובות מהירות">${['איפה בדיוק?', 'איזה צבע?', 'אפשר לחזור על זה?', 'הבנתי, הבא']
+      .map(q => `<button type="button" data-q="${q}">${q}</button>`).join('')}</div>` : '';
+    return `<div class="card chat"><h2>צ'אט עם ${role === 'describer' ? R().builder : R().describer} ${counter}</h2>
+      <ul class="msgs" id="msgs" aria-live="polite" aria-label="הודעות">${list}</ul>
+      ${quick}
+      <form class="compose" id="compose"><input id="msg-in" autocomplete="off" maxlength="140" aria-label="הודעה"
+        placeholder="${blocked ? 'נגמרו ההודעות. סומכים על השותף/ה!' : role === 'describer' ? 'מה יש על הלוח?' : 'מה לא ברור?'}" ${blocked ? 'disabled' : ''}>
+        <button class="btn" type="submit" ${blocked ? 'disabled' : ''} aria-label="שליחה"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button></form></div>`;
+  }
+  function send(text) {
+    text = text.trim(); if (!text) return;
+    const role = myRole(), lim = L().msgLimit;
+    if (role === 'describer' && lim && describerSent() >= lim) return;
+    state.chat.push({ from: me(), text });
+    renderPlay();
+    const inp = $('msg-in'); if (inp && !inp.disabled) inp.focus();
+  }
+  function wireChat() {
+    const m = $('msgs'); m.scrollTop = m.scrollHeight;
+    $('compose').onsubmit = e => { e.preventDefault(); send($('msg-in').value); };
+    document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => send(b.dataset.q));
+  }
+
   // ----- מסך המשחק לפי תפקיד -----
   function renderPlay() {
     const role = myRole(), r = R(), n = Object.keys(state.built).length;
@@ -300,13 +376,14 @@
       $('board-label').innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>רק את/ה רואה את הלוח הזה`;
       slot.innerHTML = '<div class="grid" id="g"></div>';
       renderGrid($('g'), r.target);
-      $('board-hint').textContent = `תאר/י ל${r.builder} מה יש על הלוח ואיפה.`;
+      $('board-hint').textContent = `תאר/י ל${r.builder} בצ'אט מה יש על הלוח ואיפה.`;
+      $('board-foot').innerHTML = '';
       side.innerHTML = `
         <div class="card"><div class="status" aria-live="polite"><span class="pulse" aria-hidden="true"></span><span>צורות על הלוח של ${r.builder}: ${n}</span></div></div>
         <div class="card"><h2>טיפים למתאר/ת</h2><ul class="tips">
           <li><b>1</b>התחל/י מהפינות, הן הכי קלות למצוא.</li>
           <li><b>2</b>תגיד/י גם צורה וגם צבע.</li>
-          <li><b>3</b>בקש/י מ${r.builder} לחזור על מה שנאמר.</li></ul></div>`;
+          <li><b>3</b>${L().msgLimit ? 'הודעה אחת = כמה צורות. תכנן/י לפני ששולחים.' : 'בקש/י מ' + r.builder + ' לחזור על מה שנאמר.'}</li></ul></div>` + chatHtml('describer');
     } else {
       $('board-label').innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/></svg>הלוח שלך`;
       slot.innerHTML = '<div class="grid" id="g"></div>';
@@ -320,15 +397,13 @@
           <fieldset><legend>צבע</legend><div class="opts">${Object.keys(COLORS).map(c =>
             `<button type="button" class="opt" data-color="${c}" aria-pressed="${t.color === c}"><span class="swatch" style="background:${HEX[c]}"></span>${COLORS[c]}</button>`).join('')}</div></fieldset>
           <div class="preview" aria-live="polite">${shapeSvg(t.shape, t.color)}<span>עכשיו מניחים: <b>${SHAPES[t.shape]} ${COLORS[t.color]}</b></span></div>
-        </div>
-        <div class="card done-row">
-          <span class="muted" style="font-size:15px">הנחת ${n} צורות</span>
-          <button class="btn" type="button" id="finish">סיימנו!</button>
-        </div>`;
+        </div>` + chatHtml('builder');
+      $('board-foot').innerHTML = `<span class="muted" style="font-size:15px">על הלוח: ${n} צורות</span><button class="btn" type="button" id="finish">סיימנו!</button>`;
       side.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => { state.tool.shape = b.dataset.shape; renderPlay(); side.querySelector(`[data-shape=${b.dataset.shape}]`).focus(); });
       side.querySelectorAll('[data-color]').forEach(b => b.onclick = () => { state.tool.color = b.dataset.color; renderPlay(); side.querySelector(`[data-color=${b.dataset.color}]`).focus(); });
       $('finish').onclick = finish;
     }
+    wireChat();
   }
 
   // ----- זרימה -----
@@ -339,6 +414,7 @@
     $('s-result').hidden = phase !== 'result';
     $('timer').hidden = phase !== 'play';
     $('round-label').textContent = `סיבוב ${state.round + 1} מתוך ${ROUNDS.length}`;
+    $('lvl').textContent = 'רמה: ' + L().name; $('lvl').classList.toggle('gifted', state.level === 'gifted');
     if (phase === 'intro') renderIntro();
     if (phase === 'play') renderPlay();
     if (phase === 'result') renderResult();
@@ -352,6 +428,8 @@
       el.querySelector('.who').textContent = mine ? `את/ה (${name})` : name;
     });
     $('intro-h').textContent = state.round === 0 ? 'רק ביחד אפשר להצליח' : 'מתחלפים!';
+    const check = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+    document.querySelector('.rules').innerHTML = L().rules.map(t => `<li>${check}${t}</li>`).join('');
     setTimeout(() => { $('noa-dot').classList.add('on'); $('noa-ready').textContent = 'שניכם מוכנים!'; }, 1200);
   }
   function tick() {
@@ -363,7 +441,8 @@
     if (state.left <= 0) finish();
   }
   function start() {
-    state.built = {}; state.left = ROUND_SECONDS; $('time').textContent = '2:30';
+    state.built = {}; state.chat = []; state.left = L().seconds;
+    $('time').textContent = `${Math.floor(state.left / 60)}:${String(state.left % 60).padStart(2, '0')}`;
     clearInterval(state.timer); state.timer = setInterval(tick, 1000);
     show('play');
   }
@@ -397,10 +476,15 @@
   };
   $('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
 
-  document.querySelectorAll('.demo [role=tab]').forEach(t => t.onclick = () => {
+  document.querySelectorAll('[data-view]').forEach(t => t.onclick = () => {
     state.view = t.dataset.view;
-    document.querySelectorAll('.demo [role=tab]').forEach(x => x.setAttribute('aria-selected', x === t));
+    document.querySelectorAll('[data-view]').forEach(x => x.setAttribute('aria-selected', x === t));
     show(state.phase);
+  });
+  document.querySelectorAll('[data-level]').forEach(t => t.onclick = () => {
+    state.level = t.dataset.level; state.round = 0; state.scores = []; clearInterval(state.timer);
+    document.querySelectorAll('[data-level]').forEach(x => x.setAttribute('aria-selected', x === t));
+    show('intro');
   });
   show('intro');
 </script>
