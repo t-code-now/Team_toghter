@@ -95,9 +95,10 @@
   .av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 13px; flex: none; }
   .member .nm { display: block; font-weight: 700; line-height: 1.2; }
   .member .rl { font-size: 13px; color: var(--muted); }
-  .member .tags { margin-inline-start: auto; display: flex; gap: 4px; align-items: center; }
+  .member .tags { margin-inline-start: auto; display: flex; gap: 4px; align-items: flex-end; flex-direction: column; }
   .pill { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
   .pill.lead { background: var(--violet-soft); color: var(--violet-ink); }
+  .pill.ch { background: var(--primary-soft); color: var(--primary-press); }
   .pill.rep { background: var(--warn-soft); color: #7C2D12; }
   .notes { display: grid; gap: 6px; font-size: 13px; }
   .note { display: flex; gap: 6px; align-items: flex-start; border-radius: 10px; padding: 6px 8px; }
@@ -180,6 +181,9 @@
   const EDGES = [['יוני','נועה',3],['יוני','איתי',1],['יוני','מאיה',2],['נועה','מאיה',2],['נועה','שירה',1],['איתי','רועי',1],
     ['שירה','עומר',2],['שירה','תמר',2],['עומר','תמר',1],['תמר','ליה',1],['אריאל','ליה',3],['אריאל','רועי',2],['ליה','הדר',2],
     ['רועי','הדר',2],['הדר','יעל',1],['אריאל','מאיה',1],['אלון','יעל',2],['אלון','נדב',1],['יעל','רוני',2],['נדב','רוני',1],['עומר','נדב',1]];
+  // האתגרים שהתלמידים בחרו בסוף הפרויקט הקודם (שלב 6 במחזור)
+  const CHAL = { 'יוני': ['role', 'writing'], 'מאיה': ['role', 'research'], 'דניאל': ['partner'], 'אריאל': ['partner'], 'שירה': ['skill'], 'נועה': ['skill'], 'רועי': ['partner'] };
+  const CHAL_NAME = { role: 'תפקיד חדש', partner: 'שותף חדש', skill: 'מיומנות' };
   const W = {}; EDGES.forEach(([a, b, w]) => { W[a + '|' + b] = w; W[b + '|' + a] = w; });
   const past = (a, b) => W[a + '|' + b] || 0;
   const isolated = n => !EDGES.some(e => e[0] === n || e[1] === n);
@@ -206,6 +210,8 @@
       sc += st.newPairs * 2 - st.repeats.reduce((a, r) => a + r[2] * 3, 0);
       if (state.mode === 'gifted' && st.leads.length > 1) sc -= 15 * (st.leads.length - 1);
       g.forEach(n => { if (isolated(n) && g.some(m => m !== n && S[m].p !== S[n].p && !S[m].lead)) sc += 3; });
+      // אתגר "שותף חדש": בונוס על כל שותף/ה שעוד לא עבד/ה איתו/ה
+      g.forEach(n => { if (CHAL[n]?.[0] === 'partner') sc += 2 * g.filter(m => m !== n && !past(n, m)).length; });
     });
     return sc;
   }
@@ -240,7 +246,9 @@
   // תפקיד מוצע: לפי חוזקה ראשית; אם תפוס – לפי המשנית; אחרת תפקיד נוסף
   function roles(g) {
     const taken = {}, out = {};
-    g.forEach(n => { if (!taken[S[n].p]) { taken[S[n].p] = n; out[n] = STR[S[n].p][4]; } });
+    // קודם מי שבחר/ה אתגר "תפקיד חדש" מקבל/ת את התפקיד שבחר/ה
+    g.forEach(n => { const c = CHAL[n]; if (c?.[0] === 'role' && !taken[c[1]]) { taken[c[1]] = n; out[n] = STR[c[1]][4]; } });
+    g.forEach(n => { if (!out[n] && !taken[S[n].p]) { taken[S[n].p] = n; out[n] = STR[S[n].p][4]; } });
     g.forEach(n => { if (out[n]) return; if (!taken[S[n].s]) { taken[S[n].s] = n; out[n] = STR[S[n].s][4]; } else out[n] = STR[S[n].p][4] + ' שני'; });
     return out;
   }
@@ -271,6 +279,7 @@
       '<b>שבירת קליקות:</b> זוגות שכבר עבדו יחד הרבה מקבלים "קנס".',
       '<b>עדיפות למי שעוד לא עבד עם אחרים:</b> מי שמחוץ למפת הכוכבים משובץ/ת עם שותפים מחוזקה אחרת.',
       ...(state.mode === 'gifted' ? ['<b>פיזור מובילים (מצב מחוננים):</b> לא יותר מתלמיד/ה אחד/ת עם נטייה להוביל בכל קבוצה.'] : []),
+      '<b>אתגרים אישיים:</b> מי שבחר/ה "תפקיד חדש" מקבל/ת את התפקיד שבחר/ה, ומי שבחר/ה "שותף חדש" משובץ/ת עם כמה שיותר שותפים חדשים.',
       'קבוצה נעולה לא משתנה כשמבקשים הצעה אחרת.'].map(t => `<li>${t}</li>`).join('');
   }
   function renderGroups() {
@@ -292,7 +301,7 @@
           aria-label="${n}, ${STR[s.p][0]}, תפקיד מוצע ${rl[n]}${target ? '. לחיצה תחליף עם ' + state.pick.n : ''}">
           <span class="av" style="background:${STR[s.p][1]}" aria-hidden="true">${ini(n)}</span>
           <span><span class="nm">${n}</span><span class="rl">${rl[n]} · ${STR[s.p][0]}</span></span>
-          <span class="tags">${state.mode === 'gifted' && s.lead ? '<span class="pill lead">מוביל/ה</span>' : ''}${rep.length ? `<span class="pill rep">שוב עם ${rep.join(', ')}</span>` : ''}</span>
+          <span class="tags">${CHAL[n] ? `<span class="pill ch" title="האתגר שנבחר">אתגר: ${CHAL_NAME[CHAL[n][0]]}</span>` : ''}${state.mode === 'gifted' && s.lead ? '<span class="pill lead">מוביל/ה</span>' : ''}${rep.length ? `<span class="pill rep">שוב עם ${rep.join(', ')}</span>` : ''}</span>
         </button></li>`;
       }).join('');
       const canMove = state.pick && !pickIn && !locked && g.length < 5 && state.groups[state.pick.g].length > 3;
