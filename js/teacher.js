@@ -78,6 +78,9 @@ function openClass(code, tab) {
   state.unsub = store.watch(`classes/${code}`, data => {
     if (!data?.meta) { toast('אין גישה לכיתה הזו.'); state.unsub?.(); return openClasses(); }
     const first = !state.data; state.data = data; renderClass(first);
+    // תלמידים חדשים מצטרפים אוטומטית לצוות קיים
+    const add = P.placeNewcomers(T);
+    if (add && !state.placing) { state.placing = true; store.update(add).then(() => toast(`${Object.keys(add).filter(k => k.includes('/groupOf/')).length} תלמידים חדשים שובצו לצוותים`)).finally(() => { state.placing = false; }); }
   });
 }
 const TABS = [['journey', 'המסע'], ['students', 'תלמידים וקודים'], ['strengths', 'חוזקות'], ['groups', 'צוותים ושיבוץ'],
@@ -87,6 +90,7 @@ const T = {
   get d() { return state.data; }, get base() { return `classes/${state.code}`; }, get state() { return state.ui; },
   update: map => store.update(map), ts: () => store.ts(), toast, confirm: (...a) => confirmDlg(...a),
   render: focusId => { renderClass(false); if (focusId) $(focusId)?.focus(); }, focus: id => setTimeout(() => $(id)?.focus(), 0),
+  goTab: tab => { state.tab = tab; renderClass(false); $('tab-' + tab)?.focus(); window.scrollTo({ top: 0 }); },
 };
 function renderClass(first) {
   const d = state.data, active = document.activeElement?.id, n = Object.keys(d.students || {}).length;

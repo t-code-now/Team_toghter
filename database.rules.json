@@ -130,6 +130,15 @@
             }
           }
         },
+        "deliver": {
+          "$gid": {
+            ".read": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('groupOf').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val()).val() === $gid",
+            "$i": {
+              ".write": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('groupOf').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val()).val() === $gid",
+              ".validate": "newData.val() === true && $i.matches(/^[0-9]{1,2}$/)"
+            }
+          }
+        },
         "parking": {
           "$gid": {
             ".read": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('groupOf').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val()).val() === $gid",

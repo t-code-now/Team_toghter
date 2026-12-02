@@ -1,7 +1,7 @@
 // שלב 4: עבודה בפרויקט – לוח משימות עם משוב מחבר, החלטות "לבד ואז ביחד" וחניון רעיונות
 import { $, esc, avatar, icon } from './ui.js';
-import { STR, CORE, GIFT, membersOf, balanceInfo, sortedStrengths } from './model.js';
-import { backRow } from './student.js';
+import { STR, GIFT, membersOf, balanceInfo, sortedStrengths, primaryOf } from './model.js';
+import { backRow, nextStep } from './student.js';
 
 const COLS = [
   { id: 'todo', name: 'לעשות', color: '#94A3B8' }, { id: 'doing', name: 'בעבודה', color: '#2563EB' },
@@ -11,23 +11,34 @@ const name = (ctx, id) => id === ctx.sid ? 'את/ה' : esc(ctx.d.students?.[id]?
 
 export function view(ctx) {
   if (!ctx.group) return backRow('עובדים על הפרויקט', 'שלב 4') + '<p class="empty">עוד אין לך צוות. כשהמורה ישבץ/תשבץ, הלוח יופיע כאן.</p>';
-  const L = ctx.local, tasks = ctx.d.tasks || {}, proj = ctx.d.meta?.project;
-  const list = Object.entries(tasks).map(([id, t]) => ({ id, ...t })).filter(t => L.filter !== 'me' || t.owner === ctx.sid);
+  const L = ctx.local, tasks = ctx.d.tasks || {}, proj = ctx.d.meta?.project || {};
+  L.filter ||= 'me';
+  const mine = L.filter === 'me', all = Object.entries(tasks).map(([id, t]) => ({ id, ...t }));
+  // "רק שלי": המשימות שלי, משימות פנויות, ומשימות של חברים שמחכות למשוב ממני. "כל הצוות": הכול, לצפייה בלבד.
+  const list = mine ? all.filter(t => t.owner === ctx.sid || !t.owner || (t.col === 'review' && t.owner !== ctx.sid)) : all;
   const role = STR[ctx.group.members[ctx.sid]], gifted = ctx.mode === 'gifted';
   const second = gifted ? sortedStrengths(ctx.d.profile).find(k => GIFT.includes(k)) : null;
   const b = balanceInfo(ctx.group, tasks), n = membersOf(ctx.group).length;
-  return backRow(esc(proj?.name || 'הפרויקט שלנו'), `שלב 4 · צוות ${ctx.group.name}`) + `
-  <div class="game-layout" style="grid-template-columns:minmax(0,1fr)">
-  <section class="card" aria-labelledby="board-h">
+  const doneN = all.filter(t => t.col === 'done').length, pct = all.length ? Math.round(100 * doneN / all.length) : 0;
+  return backRow(esc(proj.name || 'הפרויקט שלנו'), `שלב 4 · צוות ${ctx.group.name}`) + `
+  <div class="proj-layout">
+  ${projectPanel(ctx, proj)}
+  <section class="card" aria-labelledby="board-h" style="min-width:0">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px">
       <h2 id="board-h" style="margin:0">${icon('board')}לוח המשימות</h2>
-      <div class="tabs" role="group" aria-label="סינון">${[['all', 'כל הצוות'], ['me', 'רק שלי']].map(([k, t]) => `<button type="button" aria-pressed="${(L.filter || 'all') === k}" ${(L.filter || 'all') === k ? 'aria-selected="true"' : ''} data-filter="${k}" id="f-${k}">${t}</button>`).join('')}</div></div>
+      <div class="tabs" role="tablist" aria-label="תצוגה">${[['me', 'רק שלי'], ['all', 'כל הצוות']].map(([k, t]) => `<button type="button" role="tab" aria-selected="${L.filter === k}" data-filter="${k}" id="f-${k}">${t}</button>`).join('')}</div></div>
+    ${mine ? `<p class="muted" style="font-size:14px;margin:-4px 0 12px">כאן מוסיפים ועורכים את המשימות שלך, נותנים משוב לחברים ולוקחים משימות פנויות.</p>`
+      : `<div style="background:#F8FAFC;border-radius:14px;padding:12px 14px;margin-bottom:12px;display:grid;gap:8px">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${icon('eye', 18)}<b>ההתקדמות של כל הצוות</b><span class="muted" style="font-size:14px">צפייה בלבד. מוסיפים ועורכים ב"רק שלי".</span></div>
+          <div style="display:flex;align-items:center;gap:10px"><span class="bar" style="flex:1;height:12px" role="progressbar" aria-label="משימות שהושלמו" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%;background:var(--ok)"></i></span>
+            <b style="white-space:nowrap">${doneN} מתוך ${all.length} משימות</b></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:13px">${COLS.map(c => `<span class="chip"><i style="width:10px;height:10px;border-radius:50%;background:${c.color}"></i>${c.name}: ${all.filter(t => t.col === c.id).length}</span>`).join('')}</div></div>`}
     <div class="kanban">${COLS.map(c => { const items = list.filter(t => t.col === c.id).sort((a, b) => (b.doneAt || b.at || 0) - (a.doneAt || a.at || 0));
       const shown = c.id === 'done' && !L.allDone ? items.slice(0, 3) : items;
       return `<section class="kcol" aria-label="${c.name}, ${items.length} משימות"><div class="kcol-h"><span class="dot" style="background:${c.color}"></span>${c.name}<span class="n">${items.length}</span></div>
-        ${c.note ? `<div class="kcol-note">${c.note}</div>` : ''}${shown.map(t => taskHtml(ctx, t)).join('')}
+        ${c.note ? `<div class="kcol-note">${c.note}</div>` : ''}${shown.map(t => taskHtml(ctx, t, mine)).join('') || (mine && c.id !== 'todo' ? '<p class="muted" style="font-size:13px;padding:4px">אין כאן משימות שלך</p>' : '')}
         ${c.id === 'done' && items.length > 3 ? `<button class="btn-ghost" type="button" id="more-done">${L.allDone ? 'להציג פחות' : `להציג עוד ${items.length - 3}`}</button>` : ''}
-        ${c.id === 'todo' ? addForm(ctx) : ''}</section>`; }).join('')}</div>
+        ${c.id === 'todo' && mine ? addForm(ctx) : ''}</section>`; }).join('')}</div>
     <p class="sr-only" aria-live="polite" id="announce"></p>
   </section></div>
   <div class="grid2">
@@ -41,22 +52,45 @@ export function view(ctx) {
       ${gifted && b.done >= 3 && b.topShare > 0.7 ? `<div class="nudge" role="status" style="margin-top:10px">${icon('scale', 18)}<span>רוב המשימות שהושלמו אצל אחד מכם. כדאי לחלק את המשימות הבאות כך שכולם יקבלו.</span></div>` : ''}</section>
     ${decisionHtml(ctx)}
     ${gifted ? parkingHtml(ctx) : ''}
-  </div>`;
+  </div>${ctx.stage > 4 ? nextStep(ctx, 'project') : ''}`;
 }
 
-function taskHtml(ctx, t) {
+// הפרויקט לביצוע: מה שהמורה הגדיר/ה, עם סימון של תוצרים שהצוות השלים
+function projectPanel(ctx, proj) {
+  const items = proj.items || [], done = ctx.d.deliver || {}, doneN = items.filter((_, i) => done[i]).length;
+  return `<aside class="card project-panel" aria-labelledby="pp-h">
+    <div class="kicker">הפרויקט לביצוע${proj.week ? ` · שבוע ${proj.week}${proj.weeks ? ` מתוך ${proj.weeks}` : ''}` : ''}</div>
+    <h2 id="pp-h">${esc(proj.name || 'הפרויקט שלנו')}</h2>
+    ${proj.desc ? `<p style="font-size:17px;line-height:1.6;white-space:pre-line">${esc(proj.desc)}</p>` : '<p class="muted">המורה עוד לא כתב/ה תיאור לפרויקט.</p>'}
+    ${items.length ? `<div><div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px"><b>מה צריך להגיש</b><span class="muted" style="font-size:14px">${doneN} מתוך ${items.length}</span></div>
+      <span class="bar" style="height:10px;margin-bottom:10px" aria-hidden="true"><i style="width:${100 * doneN / items.length}%;background:var(--ok)"></i></span>
+      <ul class="deliver">${items.map((t, i) => `<li><button type="button" class="opt" aria-pressed="${!!done[i]}" data-deliver="${i}" id="dl-${i}">
+        <span class="box">${done[i] ? icon('check') : ''}</span><span style="${done[i] ? 'text-decoration:line-through;color:var(--muted)' : ''}">${esc(t)}</span></button></li>`).join('')}</ul>
+      <p class="muted" style="font-size:13px;margin-top:6px">מסמנים תוצר כשהצוות סיים אותו. כל הצוות רואה את הסימון.</p></div>` : ''}
+  </aside>`;
+}
+
+function taskHtml(ctx, t, editable) {
   const s = STR[t.str] || STR.research, mine = t.owner === ctx.sid, L = ctx.local;
   let acts = '', extra = '';
-  if (!t.owner) acts = `<button class="btn sm" type="button" data-take="${t.id}" id="take-${t.id}">${icon('hand', 16)}אני לוקח/ת</button>`;
-  else if (mine && t.col === 'todo') acts = `<button class="btn sm" type="button" data-move="${t.id}" data-to="doing" id="mv-${t.id}">${icon('next', 16)}להתחיל</button>`;
-  else if (mine && t.col === 'doing') acts = `<button class="btn sm" type="button" data-move="${t.id}" data-to="review" id="mv-${t.id}">${icon('next', 16)}לבקש משוב</button>
-    <button class="btn-ghost" type="button" data-move="${t.id}" data-to="todo" id="bk-${t.id}">${icon('back', 16)}להחזיר</button>`;
+  if (editable && L.editing === t.id) return `<article class="ktask mine" style="border-inline-start-color:${s.color}"><form data-editform="${t.id}" style="display:grid;gap:6px">
+      <label class="sr-only" for="ed-t-${t.id}">שם המשימה</label><input class="field" id="ed-t-${t.id}" maxlength="80" value="${esc(L.editT ?? t.t)}" required>
+      <label class="sr-only" for="ed-d-${t.id}">עד מתי</label><input class="field" id="ed-d-${t.id}" maxlength="20" value="${esc(L.editD ?? t.due ?? '')}" placeholder="עד מתי? (לא חובה)">
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" type="submit">לשמור</button><button class="btn-ghost" type="button" id="ed-cancel">ביטול</button>
+        <button class="btn-ghost danger" type="button" data-del="${t.id}" style="margin-inline-start:auto">${icon('trash', 16)}למחוק</button></div></form></article>`;
+  if (editable) {
+    if (!t.owner) acts = `<button class="btn sm" type="button" data-take="${t.id}" id="take-${t.id}">${icon('hand', 16)}אני לוקח/ת</button>`;
+    else if (mine && t.col === 'todo') acts = `<button class="btn sm" type="button" data-move="${t.id}" data-to="doing" id="mv-${t.id}">${icon('next', 16)}להתחיל</button>`;
+    else if (mine && t.col === 'doing') acts = `<button class="btn sm" type="button" data-move="${t.id}" data-to="review" id="mv-${t.id}">${icon('next', 16)}לבקש משוב</button>
+      <button class="btn-ghost" type="button" data-move="${t.id}" data-to="todo" id="bk-${t.id}">${icon('back', 16)}להחזיר</button>`;
+    if (mine && t.col !== 'done') acts += `<button class="btn-ghost" type="button" data-edit="${t.id}" id="ed-${t.id}">${icon('pen', 16)}לערוך</button>`;
+  }
   if (t.col === 'review') {
     if (mine) extra = `<div class="wait">${icon('clock', 16)}מחכה למשוב מחבר/ה בצוות</div>`;
-    else if (L.fbOpen === t.id) extra = `<form class="fb-form" data-fbform="${t.id}" style="display:grid;gap:6px"><label class="sr-only" for="fb-${t.id}">משוב</label>
+    else if (editable && L.fbOpen === t.id) extra = `<form class="fb-form" data-fbform="${t.id}" style="display:grid;gap:6px"><label class="sr-only" for="fb-${t.id}">משוב</label>
       <textarea class="field" id="fb-${t.id}" maxlength="140" rows="2" placeholder="מה טוב? מה אפשר לשפר?" required>${esc(L.fbText || '')}</textarea>
       <div style="display:flex;gap:6px"><button class="btn sm" type="submit">${icon('check', 16)}לאשר ולסיים</button><button class="btn-ghost" type="button" id="fb-cancel">ביטול</button></div></form>`;
-    else acts = `<button class="btn sm" type="button" data-fb="${t.id}" id="fbb-${t.id}">לתת משוב ל${name(ctx, t.owner)}</button>`;
+    else if (editable) acts = `<button class="btn sm" type="button" data-fb="${t.id}" id="fbb-${t.id}">לתת משוב ל${name(ctx, t.owner)}</button>`;
   }
   if (t.col === 'done' && t.fb) extra = `<div class="fbx"><b>${name(ctx, t.fb.from)}:</b> "${esc(t.fb.text)}"</div>`;
   return `<article class="ktask ${mine ? 'mine' : ''}" style="border-inline-start-color:${s.color}"><div class="t">${esc(t.t)}</div>
@@ -64,13 +98,12 @@ function taskHtml(ctx, t) {
       ${t.owner ? `<span style="display:inline-flex;gap:4px;align-items:center">${avatar(t.owner, ctx.d.students?.[t.owner]?.name, 'xs')}${name(ctx, t.owner)}</span>` : '<span style="color:#B45309;font-weight:700">עוד אין בעלים</span>'}
       ${t.due && t.col !== 'done' ? `<span>${icon('clock', 14)} ${esc(t.due)}</span>` : ''}</div>${extra}${acts ? `<div class="acts">${acts}</div>` : ''}</article>`;
 }
+// משימה חדשה: שייכת אוטומטית למי שיצר/ה אותה, עם החוזקה של התפקיד שלו/ה
 function addForm(ctx) {
   const L = ctx.local;
-  if (!L.adding) return `<button class="btn-ghost" type="button" id="add-open">${icon('plus', 16)}משימה חדשה</button>`;
+  if (!L.adding) return `<button class="btn-ghost" type="button" id="add-open">${icon('plus', 16)}משימה חדשה שלי</button>`;
   return `<form id="add-form" style="display:grid;gap:6px;background:#fff;border-radius:14px;padding:10px">
     <label class="sr-only" for="add-t">מה צריך לעשות?</label><input class="field" id="add-t" maxlength="80" placeholder="מה צריך לעשות?" required value="${esc(L.addT || '')}">
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><label class="sr-only" for="add-o">בעלים</label><select class="field" id="add-o"><option value="">בלי בעלים</option>${membersOf(ctx.group).map(id => `<option value="${id}">${esc(ctx.d.students?.[id]?.name || '')}</option>`).join('')}</select>
-    <label class="sr-only" for="add-s">חוזקה</label><select class="field" id="add-s">${CORE.map(k => `<option value="${k}">${STR[k].name}</option>`).join('')}</select></div>
     <label class="sr-only" for="add-d">עד מתי</label><input class="field" id="add-d" maxlength="20" placeholder="עד מתי? (לא חובה)">
     <div style="display:flex;gap:6px"><button class="btn sm" type="submit">להוסיף</button><button class="btn-ghost" type="button" id="add-cancel">ביטול</button></div></form>`;
 }
@@ -132,7 +165,22 @@ export function wire(ctx) {
   if (af) { $('add-t').oninput = () => { L.addT = $('add-t').value; };
     af.onsubmit = e => { e.preventDefault(); const t = $('add-t').value.trim(); if (!t) return;
       const id = ctx.key(); L.adding = false; L.addT = '';
-      act({ [T(id)]: { t: t.slice(0, 80), owner: $('add-o').value || null, str: $('add-s').value, col: 'todo', due: $('add-d').value.trim().slice(0, 20) || null, at: ctx.ts(), by: ctx.sid } }, 'המשימה נוספה', 'add-open'); }; }
+      const str = ctx.group.members[ctx.sid] || primaryOf(ctx.d.profile) || 'research';
+      act({ [T(id)]: { t: t.slice(0, 80), owner: ctx.sid, str, col: 'todo', due: $('add-d').value.trim().slice(0, 20) || null, at: ctx.ts(), by: ctx.sid } }, 'המשימה נוספה', 'add-open'); }; }
+  // עריכה ומחיקה של משימה שלי
+  document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { L.editing = b.dataset.edit; L.editT = null; L.editD = null; ctx.rerender('ed-t-' + L.editing); });
+  $('ed-cancel')?.addEventListener('click', () => { const id = L.editing; L.editing = null; ctx.rerender('ed-' + id); });
+  document.querySelectorAll('[data-editform]').forEach(f => {
+    const id = f.dataset.editform; $('ed-t-' + id).oninput = e => { L.editT = e.target.value; }; $('ed-d-' + id).oninput = e => { L.editD = e.target.value; };
+    f.onsubmit = e => { e.preventDefault(); const t = $('ed-t-' + id).value.trim(); if (!t) return; L.editing = null;
+      act({ [`${T(id)}/t`]: t.slice(0, 80), [`${T(id)}/due`]: $('ed-d-' + id).value.trim().slice(0, 20) || null }, 'המשימה עודכנה', 'ed-' + id); };
+  });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if (!confirm('למחוק את המשימה?')) return; L.editing = null; act({ [T(b.dataset.del)]: null }, 'המשימה נמחקה', 'add-open'); });
+  // סימון תוצר של הפרויקט
+  document.querySelectorAll('[data-deliver]').forEach(b => b.onclick = () => {
+    const i = b.dataset.deliver, on = !(ctx.d.deliver || {})[i];
+    act({ [`${ctx.base}/deliver/${ctx.gid}/${i}`]: on ? true : null }, on ? 'התוצר סומן כהושלם' : 'הסימון בוטל', b.id);
+  });
   // החלטות
   const D = `${ctx.base}/decisions/${ctx.gid}`, open = Object.entries(ctx.d.decisions || {}).find(([, d]) => !d.chosen);
   const dq = $('dec-new'); if (dq) { $('dec-q').oninput = () => { L.decQ = $('dec-q').value; };

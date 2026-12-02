@@ -76,6 +76,7 @@ rules = {"rules": {
                    # משימה עוברת ל"בוצע" רק עם משוב של חבר/ה אחר/ת
                    f" && (newData.child('col').val() !== 'done' || data.child('col').val() === 'done' || (newData.child('fb').child('from').val() === {SID} && newData.child('owner').val() !== {SID}))"}}},
     "decisions": {"$gid": {".read": IN_GROUP, "$did": {".write": IN_GROUP}}},
+    "deliver": {"$gid": {".read": IN_GROUP, "$i": {".write": IN_GROUP, ".validate": "newData.val() === true && $i.matches(/^[0-9]{1,2}$/)"}}},
     "parking": {"$gid": {".read": IN_GROUP, "$nid": {".write": f"{IN_GROUP} && !data.exists()", ".validate": f"newData.child('from').val() === {SID} && {NOTE_T}"}}},
 
     # ---- שלבים 5–6: שיקוף ואתגר ----

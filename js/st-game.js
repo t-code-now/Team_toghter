@@ -1,7 +1,7 @@
 // שלב 3: משחק החימום "המתאר העיוור" – בזוגות, בזמן אמת, בשני מחשבים
 import { $, esc, avatar, icon } from './ui.js';
 import { SHAPES, COLORS, GAME_LEVELS, blindTarget, boardScore } from './model.js';
-import { backRow } from './student.js';
+import { backRow, nextStep } from './student.js';
 
 let tick;
 const shapeSvg = (shape, color) => {
@@ -33,7 +33,7 @@ export function view(ctx) {
       <span class="orb" style="background:var(--yellow);width:72px;height:72px;border-radius:22px">${icon('eyeoff', 34)}</span>
       <h2 class="stage-h" style="font-size:24px">${ctx.d.game?.active ? 'המשחק כבר התחיל בלעדיך' : 'אין משחק פעיל כרגע'}</h2>
       <p class="muted">${ctx.d.game?.active ? 'אפשר לבקש מהמורה לצרף אותך לזוג.' : 'המורה יפעיל/תפעיל את "המתאר העיוור" בתחילת השיעור, וכאן תראה/תראי עם מי משחקים.'}</p></section>
-      ${res.length ? `<section class="card"><h2>המשחקים שלך</h2><p>דיוק בתקשורת במשחק האחרון: <b>${res[0].score}%</b>${res.length > 1 ? ` (לפני כן: ${res[1].score}%)` : ''}</p></section>` : ''}`;
+      ${res.length ? `<section class="card"><h2>המשחקים שלך</h2><p>דיוק בתקשורת במשחק האחרון: <b>${res[0].score}%</b>${res.length > 1 ? ` (לפני כן: ${res[1].score}%)` : ''}</p></section>` + nextStep(ctx, 'game') : ''}`;
   }
   const { P, members, L, r } = I, phase = P.phase || 'lobby';
   const head = `${backRow('המתאר העיוור', `שלב 3 · חימום · רמה: ${L.name}`)}`;
@@ -116,7 +116,7 @@ function done(ctx, I) {
     <p>דיוק ממוצע בתקשורת. הוא נכנס לרכיב "תקשורת" במדד הצוות.</p></section>
     <section class="card"><h2>מה הכי עזר לכם להבין אחד את השני?</h2><div class="tags">${['להתחיל מהפינות', 'לספור משבצות', 'לשאול שאלות', 'לחזור על מה ששמעתי'].map((t, i) =>
       `<button type="button" aria-pressed="${!!L.helped?.[i]}" data-help="${i}" id="help-${i}" style="${L.helped?.[i] ? 'background:var(--primary);color:#fff;font-weight:700' : ''}">${t}</button>`).join('')}</div></section>
-    <div style="display:flex;justify-content:center"><button class="btn" type="button" data-go="home">חזרה למסע</button></div>`;
+    ${nextStep(ctx, 'game')}`;
 }
 
 export function wire(ctx) {
