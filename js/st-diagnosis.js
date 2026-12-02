@@ -3,13 +3,16 @@ import { $, esc, icon } from './ui.js';
 import { STR, CORE, GIFT, sortedStrengths } from './model.js';
 import { backRow } from './student.js';
 
-const RESEARCH = { q: 'למה הגינה של השכונה ריקה בבקרים? בחר/י עד 3 רמזים לבדוק.',
-  clues: [['השערים נפתחים רק בשעה 10:00', 1, 'נכון: השלט על השער אומר 10:00–20:00'], ['יש בגינה 12 עצים', 0, 'נכון, אבל זה לא מסביר את הבוקר'],
-    ['אין צל בגינה עד הצהריים', 1, 'נכון: העצים עוד קטנים'], ['הספסלים צבועים ירוק', 0, 'נכון, אבל לא קשור'],
-    ['בית הספר הסמוך מתחיל ב־8:00', 1, 'נכון: רוב הילדים בשכונה בבית הספר'], ['הגינה נבנתה ב־2010', 0, 'נכון, אבל לא קשור לשעות']],
-  concl: ['כי הגינה ישנה', 'כי השערים סגורים בבוקר ורוב הילדים בבית הספר', 'כי הספסלים לא נוחים'], right: 1 };
+const RESEARCH = { q: 'בלשים! הגינה של השכונה ריקה בבקרים, ומלאה אחר הצהריים. בחר/י עד 3 רמזים שהכי כדאי לבדוק כדי להבין למה.',
+  clues: [['מתי נפתחים השערים של הגינה?', 1, 'השלט על השער: פתוח 10:00–20:00. בבוקר הגינה סגורה!'],
+    ['כמה עצים יש בגינה?', 0, 'יש 12 עצים. זה לא משתנה בין בוקר לערב, אז זה לא מסביר.'],
+    ['איפה הילדים של השכונה בבוקר?', 1, 'רוב הילדים בבית הספר עד 13:30. אין מי שיבוא בבוקר!'],
+    ['באיזה צבע הספסלים?', 0, 'הספסלים ירוקים. זה לא קשור לשעה ביום.'],
+    ['מה קורה בגינה בשעות הבוקר?', 1, 'בבוקר מנקים את הגינה ומשקים את הדשא, עד 9:30.'],
+    ['מתי נבנתה הגינה?', 0, 'לפני 15 שנה. זה לא מסביר למה ריק דווקא בבוקר.']],
+  concl: ['כי הגינה ישנה ואף אחד לא אוהב אותה', 'כי בבוקר הגינה סגורה ובניקיון, ורוב הילדים בבית הספר', 'כי הספסלים לא נוחים'], right: 1 };
 const WRITING = ['נועה מצאה מפה ישנה בעליית הגג.', 'על המפה היה מסומן איקס ליד העץ הגדול בחצר.', 'היא קראה לאחיה, והם התחילו לחפור.', 'אחרי חצי שעה האת פגעה במשהו קשה.'];
-const ORGANIZE = ['לבדוק מה צריך לדוכן', 'לחלק תפקידים בצוות', 'להביא את החומרים', 'לבנות את הדוכן', 'לתלות שלט ולפתוח'];
+const ORGANIZE = ['לכתוב רשימה של מה צריך לדוכן', 'להביא את החומרים מהרשימה', 'לבנות את הדוכן מהחומרים', 'לסדר את המוצרים על הדוכן', 'לפתוח את הדוכן לקונים'];
 const COMMON = ['לשתות', 'עציץ', 'עפרונות', 'כוס', 'טלפון', 'כובע'];
 const MCQ = {
   systems: [{ q: 'העירייה סוגרת את הרחוב הראשי לרכבים. מה מהבאים הוא השפעה <b>עקיפה</b>, שלא רואים מיד?', o: ['פחות רכבים ברחוב', 'יותר רעש ברחובות הצדדיים, כי הרכבים עוברים לשם', 'אפשר ללכת באמצע הרחוב'], r: 1 },
@@ -67,9 +70,9 @@ function play(ctx) {
   let body = '', ready = false;
   if (k === 'research') {
     body = `<p class="task-q">${RESEARCH.q}</p><div class="opts">${RESEARCH.clues.map(([t, , f], i) => `<button type="button" class="opt" aria-pressed="${c.picks.includes(i)}" data-clue="${i}" id="clue-${i}">
-      <span class="box">${c.picks.includes(i) ? icon('check') : ''}</span><span>${t}${c.checked && c.picks.includes(i) ? `<span class="fact">${f}</span>` : ''}</span></button>`).join('')}</div>
+      <span class="box">${c.picks.includes(i) ? icon('check') : ''}</span><span>${t}${c.checked && c.picks.includes(i) ? `<span class="fact">${icon('search', 14)} ${f}</span>` : ''}</span></button>`).join('')}</div>
       <p class="muted" style="margin:8px 0">${c.picks.length} מתוך 3 רמזים</p>
-      ${c.checked ? `<p class="task-q">אז למה הגינה ריקה בבקרים?</p><div class="opts" role="radiogroup" aria-label="מסקנה">${RESEARCH.concl.map((t, i) => `<button type="button" class="opt" role="radio" aria-checked="${c.concl === i}" data-concl="${i}" id="concl-${i}">${t}</button>`).join('')}</div>`
+      ${c.checked ? `<p class="task-q" style="margin-top:14px">לפי מה שגילית: למה הגינה ריקה בבקרים?</p><div class="opts" role="radiogroup" aria-label="מסקנה">${RESEARCH.concl.map((t, i) => `<button type="button" class="opt" role="radio" aria-checked="${c.concl === i}" data-concl="${i}" id="concl-${i}">${t}</button>`).join('')}</div>`
         : `<button class="btn alt" type="button" id="check" ${c.picks.length ? '' : 'disabled'}>לבדוק את הרמזים</button>`}`;
     ready = c.concl != null;
   } else if (k === 'creative') {
@@ -79,7 +82,8 @@ function play(ctx) {
       <ul class="ideas-l" aria-live="polite">${c.ideas.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="muted" style="margin-top:8px">${c.ideas.length} רעיונות${c.left <= 0 ? ' · נגמר הזמן!' : ''}</p>`;
     ready = c.ideas.length > 0;
   } else if (k === 'writing' || k === 'organize') {
-    body = `<p class="task-q">${k === 'writing' ? 'המשפטים של הסיפור התבלבלו. סדר/י אותם בעזרת החצים.' : 'הצוות שלכם מקים דוכן ביריד בעוד שעה. סדר/י את המשימות: מה עושים קודם?'}</p>
+    body = `<p class="task-q">${k === 'writing' ? 'המשפטים של הסיפור התבלבלו. סדר/י אותם כך שהסיפור יהיה הגיוני, ואז כתוב/כתבי לו סוף.' : 'הצוות שלכם מקים דוכן ביריד. סדר/י את המשימות לפי הסדר שבו צריך לעשות אותן.'}</p>
+      <p class="muted" style="font-size:14px;margin:-6px 0 10px">החץ ${icon('up', 14)} מקדים משימה, והחץ ${icon('down', 14)} מאחר אותה.</p>
       <ol class="order">${c.order.map((t, i) => `<li><span class="num">${i + 1}</span><span class="txt">${t}</span><span class="mv">
         <button type="button" data-up="${i}" id="up-${i}" ${i === 0 ? 'disabled' : ''} aria-label="להזיז למעלה: ${t}">${icon('up', 18)}</button>
         <button type="button" data-down="${i}" id="down-${i}" ${i === c.order.length - 1 ? 'disabled' : ''} aria-label="להזיז למטה: ${t}">${icon('down', 18)}</button></span></li>`).join('')}</ol>
@@ -91,15 +95,21 @@ function play(ctx) {
       `<button type="button" class="opt" role="radio" aria-checked="${c.ans[qi] === i}" data-q="${qi}" data-a="${i}" id="q${qi}-${i}">${t}</button>`).join('')}</div>`).join('');
     ready = Object.keys(c.ans).length === qs.length;
   }
-  const enjoy = isSup ? '' : `<fieldset style="border:0;padding:0;margin:18px 0 0;border-top:1px solid var(--line);padding-top:14px"><legend class="lbl" id="enj-l" style="float:right;width:100%">כמה נהנית מהאתגר הזה?</legend>
-    <div class="seg3" role="radiogroup" aria-labelledby="enj-l">${['פחות', 'בסדר', 'מאוד'].map((t, i) => `<button type="button" role="radio" aria-checked="${L.enjoy === i}" data-enj="${i}" id="enj-${i}">${t}</button>`).join('')}</div></fieldset>`;
+  const enjoy = isSup ? '' : `<div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px"><p class="lbl" id="enj-l">כמה נהנית מהאתגר הזה?</p>
+    <div class="seg3" role="radiogroup" aria-labelledby="enj-l">${['פחות', 'בסדר', 'מאוד'].map((t, i) => `<button type="button" role="radio" aria-checked="${L.enjoy === i}" data-enj="${i}" id="enj-${i}">${t}</button>`).join('')}</div></div>`;
+  // מה חסר כדי לסיים – כתוב במפורש ליד הכפתור
+  const need = [];
+  if (!ready) need.push({ research: c.checked ? 'לבחור מסקנה' : 'לבחור רמזים וללחוץ "לבדוק את הרמזים"', creative: 'להוסיף לפחות רעיון אחד',
+    writing: 'לכתוב סוף לסיפור (לפחות 3 מילים)', organize: '' }[k] || 'לענות על כל השאלות');
+  if (!isSup && L.enjoy == null) need.push('לבחור כמה נהנית');
   return `<section class="card" aria-labelledby="page-h">
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">${isSup ? `<span class="orb" style="background:var(--yellow)" aria-hidden="true">${icon('star')}</span>` : orb(k)}
       <div><div class="kicker">${isSup ? 'מבחן כוח־על · ' + s.name : s.name}</div><h1 class="stage-h" style="font-size:24px" id="page-h" tabindex="-1">${isSup ? 'אתגר קשה יותר' : GAME[k][0]}</h1></div>
       ${k === 'creative' ? `<span class="timer" style="margin-inline-start:auto" role="timer" id="timer">${Math.floor(Math.max(0, c.left) / 60)}:${String(Math.max(0, c.left) % 60).padStart(2, '0')}</span>` : ''}</div>
     ${body}${enjoy}
     <div style="display:flex;justify-content:space-between;gap:12px;margin-top:18px;flex-wrap:wrap"><button class="btn-ghost" type="button" id="d-back">חזרה לאתגרים</button>
-      <button class="btn" type="button" id="finish" ${ready && (isSup || L.enjoy != null) ? '' : 'disabled'}>סיימתי</button></div></section>`;
+      <span style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">${need.filter(Boolean).length ? `<span class="muted" id="need" style="font-size:14px">כדי לסיים: ${need.filter(Boolean).join(' ו')}</span>` : ''}
+      <button class="btn" type="button" id="finish" ${ready && (isSup || L.enjoy != null) ? '' : 'disabled'}>סיימתי</button></span></div></section>`;
 }
 
 function after(ctx, ks, scores) {
@@ -159,7 +169,8 @@ export function wire(ctx) {
   const mv = (i, d) => { const o = c.order; [o[i], o[i + d]] = [o[i + d], o[i]]; re((d < 0 ? (i + d === 0 ? 'down-' : 'up-') : (i + d === o.length - 1 ? 'up-' : 'down-')) + (i + d)); };
   document.querySelectorAll('[data-up]').forEach(b => b.onclick = () => mv(+b.dataset.up, -1));
   document.querySelectorAll('[data-down]').forEach(b => b.onclick = () => mv(+b.dataset.down, 1));
-  const end = $('ending'); if (end) end.oninput = () => { c.ending = end.value; const ok = c.ending.trim().split(/\s+/).filter(Boolean).length >= 3; $('finish').disabled = !(ok && L.enjoy != null); };
+  const end = $('ending'); if (end) end.oninput = () => { const was = c.ending?.trim().split(/\s+/).filter(Boolean).length >= 3; c.ending = end.value;
+    const ok = c.ending.trim().split(/\s+/).filter(Boolean).length >= 3; if (ok !== was) re('ending'); };
   const f = $('idea-f');
   if (f) {
     f.onsubmit = e => { e.preventDefault(); const v = $('idea').value.trim(); if (!v || c.left <= 0) return; c.ideas.push(v); re('idea'); };
