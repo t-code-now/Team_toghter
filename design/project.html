@@ -124,6 +124,16 @@
   .add .row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .add select.field { padding: 0 8px; font-size: 14px; }
 
+  /* ---- ביחד ---- */
+  .together { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .together .stat { background: #F8FAFC; border-radius: 12px; padding: 10px 12px; }
+  .together .stat b { font-family: var(--head); font-size: 24px; display: block; line-height: 1.2; }
+  .together .stat span { font-size: 13px; color: var(--muted); }
+  .together .wide { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
+  .together .dots { display: flex; gap: 4px; }
+  .together .dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--line); }
+  .together .dots i.on { background: var(--ok); }
+
   /* ---- איזון ---- */
   .bal { display: flex; height: 18px; border-radius: 9px; overflow: hidden; gap: 2px; background: #fff; }
   .bal i { display: block; height: 100%; min-width: 4px; transition: width .4s ease-out; }
@@ -212,10 +222,9 @@
       </section>
 
       <section class="card" aria-labelledby="bal-h">
-        <h2 id="bal-h">איזון תרומה</h2>
-        <p class="muted" style="font-size:14px;margin-bottom:8px">מי סיים כמה משימות השבוע</p>
-        <div class="bal" id="bal" aria-hidden="true"></div>
-        <ul class="bal-legend" id="bal-legend"></ul>
+        <h2 id="bal-h">איך אנחנו עובדים ביחד</h2>
+        <p class="muted" style="font-size:14px;margin-bottom:10px">השבוע, של כל הצוות</p>
+        <div class="together" id="together"></div>
         <div class="nudge" id="nudge" hidden role="status"></div>
       </section>
 
@@ -395,8 +404,13 @@
   function renderBalance() {
     const done = TASKS.filter(t => t.col === 'done'), total = done.length || 1;
     const rows = TEAM.map(m => ({ ...m, n: done.filter(t => t.owner === m.name).length })).map(m => ({ ...m, p: Math.round(100 * m.n / total) }));
-    $('bal').innerHTML = rows.map(m => `<i style="width:${m.p}%;background:${STR[m.str][1]}"></i>`).join('');
-    $('bal-legend').innerHTML = rows.map(m => `<li><span class="sw" style="background:${STR[m.str][1]}"></span>${m.name === ME ? 'את/ה' : m.name}<b>${m.n}</b></li>`).join('');
+    // לתלמידים מוצג רק מידע של הצוות כולו, בלי פירוט לפי שם. הפירוט נמצא אצל המורה.
+    const fbs = done.filter(t => t.fb).length, contributed = rows.filter(m => m.n > 0).length;
+    $('together').innerHTML = `
+      <div class="stat"><b>${done.length}</b><span>משימות הושלמו</span></div>
+      <div class="stat"><b>${fbs}</b><span>משובים שנתתם זה לזה</span></div>
+      <div class="stat wide"><span class="dots" aria-hidden="true">${rows.map(m => `<i class="${m.n ? 'on' : ''}"></i>`).sort().reverse().join('')}</span>
+        <span><b style="display:inline;font-size:18px">${contributed} מתוך ${rows.length}</b> מהצוות סיימו משימה השבוע</span></div>`;
     const top = rows.reduce((a, b) => b.p > a.p ? b : a);
     const n = $('nudge');
     // התראת איזון מוצגת לתלמידים רק במצב מחוננים (לפי האפיון)
