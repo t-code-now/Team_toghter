@@ -2,7 +2,7 @@
 // שתי לשוניות באותו דפדפן (מורה ותלמיד) מסתנכרנות ביניהן, כדי שאפשר לבדוק את הזרימה המלאה.
 import { DEFAULT_CONTENT, randomClassCode, randomPin } from './store.js';
 
-const KEY = 'teamplus-demo-v3';
+const KEY = 'teamplus-demo-v4';
 const TEACHER = { uid: 'demo-teacher', name: 'המורה (הדגמה)' };
 const NAMES = ['יוני', 'נועה', 'איתי', 'מאיה', 'שירה', 'עומר', 'תמר', 'דניאל', 'אריאל', 'ליה', 'רועי', 'הדר', 'אלון', 'יעל', 'נדב', 'רוני'];
 
@@ -32,7 +32,7 @@ function seed() {
       groups[gid].members[sid] = main; groupOf[sid] = gid;
       const scores = { research: 45, writing: 45, organize: 45, creative: 45 };
       scores[main] = 78 + ((k * 7 + gi * 3) % 15); scores[ORDER[(ORDER.indexOf(main) + 1) % 4]] = 60 + k * 3;
-      profiles[sid] = { scores, at: now - 20 * 864e5 };
+      profiles[sid] = { scores, sup: k % 2 ? 'none' : main, at: now - 20 * 864e5 };
     });
   });
   profiles.s1 = { scores: { organize: 84, research: 72, creative: 58, writing: 41 }, sup: 'organize', at: now - 20 * 864e5 };

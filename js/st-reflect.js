@@ -53,26 +53,19 @@ export const reflectView = {
 };
 
 // ---------------- שלב 6: רפלקציה ואתגר ----------------
-function challengesFor(ctx) {
-  const ks = sortedStrengths(ctx.d.profile).filter(k => CORE.includes(k)), grow = ks.at(-1) || 'writing', myRole = ctx.group?.members?.[ctx.sid];
-  const roleTarget = grow !== myRole ? grow : ks.at(-2) || 'research';
-  return [
-    { kind: 'role', role: roleTarget, color: STR[roleTarget].color, ic: STR[roleTarget].icon, title: `להיות ה${STR[roleTarget].role} בפרויקט הבא`,
-      how: `תפקיד שמחזק את ה${STR[roleTarget].name} שלך. מישהו אחר יוביל את מה שאת/ה רגיל/ה להוביל.`, check: 'נבדוק: איך הלך בתפקיד החדש' },
-    { kind: 'skill', color: '#F59E0B', ic: 'chat', title: 'לשאול לפני שמחליטים', how: 'לפני כל החלטה בלוח, לשאול לפחות חבר/ה אחד/ת מה דעתו/ה.', check: 'נבדוק: כמה החלטות "לבד ואז ביחד" פתחת' },
-    { kind: 'partner', color: '#2563EB', ic: 'users', title: 'לעבוד עם מישהו שעוד לא עבדת איתו', how: 'בפרויקט הבא תהיה/תהיי בקבוצה עם בני כיתה שעוד לא עבדת איתם.', check: 'נבדוק: כמה כוכבים חדשים התחברו אליך במפה' },
-  ];
-}
 export const challengeView = {
   view(ctx) {
     const L = ctx.local, ch = ctx.d.challenge;
-    if (ch && !L.redo) return backRow('האתגר הבא שלי', 'שלב 6') + `<section class="card" style="text-align:center;display:grid;gap:12px;justify-items:center">
+    if (ch && !L.redo) { const k = STR[ch.role];
+      return backRow('האתגר הבא שלי', 'שלב 6') + `<section class="card" style="text-align:center;display:grid;gap:12px;justify-items:center">
       <span class="orb" style="background:var(--ok);width:72px;height:72px;border-radius:50%">${icon('check', 34)}</span><h2 class="stage-h">המעגל נסגר!</h2>
-      <div class="combo" style="width:100%;max-width:520px;background:var(--primary-soft)"><span class="kicker">האתגר שלך</span><b style="font-size:18px">${esc(ch.title)}</b></div>
-      <p class="muted">האתגר שלך יופיע אצל המורה במסך השיבוץ לפרויקט הבא, והשיבוץ יתחשב בו.</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn alt" type="button" id="redo">לבחור מחדש</button></div></section>` + nextStep(ctx, 'challenge');
+      <div class="superpower" style="width:100%;max-width:560px;text-align:right">${k ? `<span class="orb" style="background:${k.color}">${icon(k.icon)}</span>` : ''}
+        <div><div class="kicker" style="color:var(--yellow-ink)">${ch.kind === 'continue' ? 'ממשיך/ה עם החוזקה שלי' : 'מאתגר/ת את עצמי בחוזקה אחרת'}</div>
+        <b style="font-family:var(--head);font-size:20px">${k ? `בפרויקט הבא: ${k.role} · ${k.name}` : esc(ch.title)}</b>${ch.partner ? '<div style="font-size:14px">וגם: לעבוד עם מישהו שעוד לא עבדתי איתו</div>' : ''}</div></div>
+      <p class="muted">הבחירה נשמרת. כשהמורה יפתח/תפתח את הפרויקט הבא, התפקידים בצוות ייקבעו לפיה.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn alt" type="button" id="redo">לשנות את הבחירה</button></div></section>` + nextStep(ctx, 'challenge'); }
     L.step ||= 1; L.a ||= {};
-    const steps = `<ol style="list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:13px;text-align:center">${['שאלון', 'המראה שלך', 'בחירת אתגר'].map((t, i) =>
+    const steps = `<ol style="list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:13px;text-align:center">${['שאלון', 'המראה שלך', 'החוזקה בפרויקט הבא'].map((t, i) =>
       `<li style="color:${i + 1 === L.step ? 'var(--fg);font-weight:700' : 'var(--muted)'}"><span style="display:block;height:6px;border-radius:3px;margin-bottom:6px;background:${i + 1 < L.step ? 'var(--primary-soft)' : i + 1 === L.step ? 'var(--primary)' : 'var(--line)'}"></span>${t}</li>`).join('')}</ol>`;
     return backRow('האתגר הבא שלי', 'שלב 6 · רפלקציה') + steps + `<section class="card">${L.step === 1 ? step1(ctx) : L.step === 2 ? step2(ctx) : step3(ctx)}</section>`;
   },
@@ -84,12 +77,16 @@ export const challengeView = {
     document.querySelectorAll('[data-hard]').forEach(b => b.onclick = () => { a.hard ||= []; const h = b.dataset.hard; a.hard = a.hard.includes(h) ? a.hard.filter(x => x !== h) : [...a.hard, h]; ctx.rerender(b.id); });
     ['contrib', 'synergy'].forEach(k => { const el = $('a-' + k); if (el) el.oninput = () => { a[k] = el.value; }; });
     document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { L.step = +b.dataset.step; ctx.first = true; ctx.rerender(); });
-    document.querySelectorAll('[data-chal]').forEach(b => b.onclick = () => { L.chal = +b.dataset.chal; ctx.rerender(b.id); });
+    document.querySelectorAll('[data-path]').forEach(b => b.onclick = () => { L.path = b.dataset.path; if (L.path === 'stay') L.str = null; ctx.rerender(b.id); });
+    document.querySelectorAll('[data-str]').forEach(b => b.onclick = () => { L.str = b.dataset.str; ctx.rerender(b.id); });
+    $('partner')?.addEventListener('change', e => { L.partner = e.target.checked; });
     $('pick-chal')?.addEventListener('click', async () => {
-      const c = challengesFor(ctx)[L.chal], base = ctx.base;
+      const cur = currentStrength(ctx), k = L.path === 'stay' ? cur : L.str, base = ctx.base;
+      if (!k) return;
+      const title = L.path === 'stay' ? `להמשיך בתפקיד ה${STR[k].role} (${STR[k].name})` : `לאתגר את עצמי: ${STR[k].role} (${STR[k].name})`;
       try {
         await ctx.update({ [`${base}/reflection/${ctx.sid}`]: { ...a, mode: ctx.mode, at: ctx.ts() },
-          [`${base}/challenge/${ctx.sid}`]: { kind: c.kind, title: c.title, ...(c.role ? { role: c.role } : {}), at: ctx.ts() } });
+          [`${base}/challenge/${ctx.sid}`]: { kind: L.path === 'stay' ? 'continue' : 'role', role: k, from: cur, title, partner: !!L.partner, at: ctx.ts() } });
         L.redo = false; ctx.first = true; ctx.rerender();
       } catch (e) { console.error(e); ctx.toast('לא הצלחנו לשמור. כדאי לנסות שוב.'); }
     });
@@ -125,12 +122,27 @@ function step2(ctx) {
       <li style="display:flex;gap:10px;background:var(--yellow-soft);border-radius:14px;padding:10px 12px">${icon('sprout')}<span><b>שותפים חדשים</b><br><small style="color:var(--yellow-ink)">עבדת עם ${partners} מתוך ${total} בני הכיתה</small></span></li></ul>
     <div style="display:flex;justify-content:space-between;margin-top:16px"><button class="btn-ghost" type="button" data-step="1">${icon('back', 18)}חזרה</button><button class="btn" type="button" data-step="3">לבחור אתגר ${icon('next')}</button></div>`;
 }
+// החוזקה של התלמיד/ה בפרויקט הזה: התפקיד בצוות, ואם אין – החוזקה המובילה מהאבחון
+function currentStrength(ctx) { return ctx.group?.members?.[ctx.sid] || sortedStrengths(ctx.d.profile).find(k => CORE.includes(k)) || 'research'; }
 function step3(ctx) {
-  const L = ctx.local, cs = challengesFor(ctx);
-  return `<h2 class="stage-h" style="font-size:24px;margin-bottom:4px">האתגר שלך לפרויקט הבא</h2><p class="muted" style="margin-bottom:16px">3 אתגרים, אחד מכל אזור צמיחה. בוחרים אחד, ובסוף הפרויקט הבא נבדוק איך הלך.</p>
-    <div role="radiogroup" aria-label="אתגרים" style="display:grid;gap:10px">${cs.map((c, i) => `<button type="button" class="chal" role="radio" aria-checked="${L.chal === i}" data-chal="${i}" id="ch-${i}">
-      <span class="orb" style="background:${c.color}" aria-hidden="true">${icon(c.ic)}</span><span class="kicker">${{ role: 'תפקיד חדש', skill: 'מיומנות לחיזוק', partner: 'שותף חדש' }[c.kind]}</span>
-      <b>${c.title}</b><span class="how">${c.how}</span><span class="how" style="font-weight:700">${c.check}</span></button>`).join('')}</div>
-    <div style="display:flex;justify-content:space-between;margin-top:16px"><button class="btn-ghost" type="button" data-step="2">${icon('back', 18)}חזרה</button>
-      <button class="btn" type="button" id="pick-chal" ${L.chal == null ? 'disabled' : ''}>זה האתגר שלי</button></div>`;
+  const L = ctx.local, cur = currentStrength(ctx), S = STR[cur];
+  const others = CORE.filter(k => k !== cur), scores = ctx.d.profile?.scores || {};
+  const grow = others.slice().sort((x, y) => (scores[x] ?? 50) - (scores[y] ?? 50))[0];
+  const ready = L.path === 'stay' || (L.path === 'grow' && L.str);
+  const big = (id, path, color, ic, title, sub) => `<button type="button" class="chal" role="radio" aria-checked="${L.path === path}" data-path="${path}" id="${id}" style="padding:18px">
+    <span class="orb" style="background:${color};width:56px;height:56px;border-radius:18px">${icon(ic, 28)}</span><b style="font-size:20px">${title}</b><span class="how">${sub}</span></button>`;
+  return `<h2 class="stage-h" style="font-size:24px;margin-bottom:4px">איך ממשיכים בפרויקט הבא?</h2>
+    <p class="muted" style="margin-bottom:16px">בפרויקט הזה התפקיד שלך היה <b style="color:var(--fg)">${S.role}</b>, בזכות החוזקה ב${S.name}.</p>
+    <div role="radiogroup" aria-label="הבחירה לפרויקט הבא" style="display:grid;gap:10px">
+      ${big('path-stay', 'stay', S.color, S.icon, 'אני ממשיך/ה עם החוזקה שלי', `בפרויקט הבא: ${S.role} · ${S.name}. להעמיק במה שאני כבר טוב/ה בו.`)}
+      ${big('path-grow', 'grow', '#F59E0B', 'star', 'אני מאתגר/ת את עצמי בחוזקה אחרת', 'לנסות תפקיד חדש ולגדול בחוזקה שעוד לא התנסיתי בה.')}
+    </div>
+    ${L.path === 'grow' ? `<fieldset style="border:0;padding:0;margin:16px 0 0"><legend class="lbl" id="str-l">איזו חוזקה לפרויקט הבא?</legend>
+      <div role="radiogroup" aria-labelledby="str-l" style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">${others.map(k => `<button type="button" class="chal" role="radio" aria-checked="${L.str === k}" data-str="${k}" id="str-${k}">
+        <span class="orb" style="background:${STR[k].color}">${icon(STR[k].icon)}</span><span class="kicker">${STR[k].name}${k === grow ? ' · מומלץ: אזור הצמיחה שלך' : ''}</span><b>${STR[k].role}</b><span class="how">${STR[k].team}.</span></button>`).join('')}</div></fieldset>` : ''}
+    <label style="display:flex;gap:10px;align-items:center;margin-top:16px;background:#F8FAFC;border-radius:12px;padding:10px 12px;cursor:pointer">
+      <input type="checkbox" id="partner" ${L.partner ? 'checked' : ''} style="width:20px;height:20px">וגם: אני רוצה לעבוד עם מישהו שעוד לא עבדתי איתו</label>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px;flex-wrap:wrap"><button class="btn-ghost" type="button" data-step="2">${icon('back', 18)}חזרה</button>
+      <span style="display:flex;gap:10px;align-items:center">${ready ? '' : `<span class="muted" style="font-size:14px">${L.path === 'grow' ? 'כדי להמשיך: לבחור חוזקה' : 'כדי להמשיך: לבחור אחת משתי האפשרויות'}</span>`}
+      <button class="btn" type="button" id="pick-chal" ${ready ? '' : 'disabled'}>זו הבחירה שלי</button></span></div>`;
 }

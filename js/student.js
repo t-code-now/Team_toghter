@@ -164,7 +164,7 @@ export const backRow = (title, kicker) => `<div class="back-row"><button class="
 
 // ---------------- מפת המסע ----------------
 // האם התלמיד/ה כבר ראה/תה את חשיפת הצוות (נשמר במכשיר)
-const seenKey = c => `tp-seen-${c.code}-${c.gid}`;
+const seenKey = c => `tp-seen-${c.code}-${c.gid}-${c.d.meta?.projectNo || 1}`;
 function seenGroup(c) { try { return localStorage.getItem(seenKey(c)) === '1'; } catch { return true; } }
 // האם התלמיד/ה סיים/ה את התחנה (בלי קשר לשלב של הכיתה)
 export function personalDone(c, key) {
@@ -172,7 +172,7 @@ export function personalDone(c, key) {
   switch (key) {
     case 'diagnosis': return keys.every(k => d.profile?.scores?.[k] != null) && !!d.profile?.sup;
     case 'group': return !!c.group && seenGroup(c);
-    case 'game': return Object.keys(d.myResults || {}).length > 0;
+    case 'game': return (c.stage || 1) > 3 || !!(d.game?.id && d.myResults?.[d.game.id]);
     case 'project': return (c.stage || 1) > 4;
     case 'reflect': return (c.stage || 1) > 5;
     case 'challenge': return !!d.challenge;

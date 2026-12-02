@@ -61,11 +61,44 @@ function nextAction(T) {
     4: 'הצוותים עובדים בלוח. כשהפרויקט מסתיים, פותחים את השיקוף.', 5: 'התלמידים רואים את מדד הצוות ומודים זה לזה.', 6: `${Object.keys(d.challenge || {}).length} מתוך ${n} בחרו אתגר.` }[stage];
   return `<div class="nudge" style="margin-top:12px;background:var(--primary-soft);color:#1E3A8A;display:grid;gap:8px">
     <b>הצעד הבא שלך</b><span>${ready}${need ? ' ' + need.text : stage < 6 ? ` כשמוכנים, פותחים את שלב ${stage + 1}.` : ' המסע הושלם. אפשר לשבץ צוותים חדשים לפרויקט הבא.'}</span>
-    ${need?.tab ? `<button class="btn sm" type="button" data-gotab="${need.tab}" style="justify-self:start">${need.btn}</button>` : stage === 6 ? '<button class="btn sm" type="button" data-gotab="groups" style="justify-self:start">לשיבוץ מחדש לפרויקט הבא</button>' : ''}</div>`;
+    ${need?.tab ? `<button class="btn sm" type="button" data-gotab="${need.tab}" style="justify-self:start">${need.btn}</button>` : ''}
+    ${stage === 6 ? `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" type="button" id="next-same">${icon('users', 16)}פרויקט חדש לאותם צוותים</button>
+      <button class="btn sm alt" type="button" id="next-new">פרויקט חדש עם שיבוץ חדש</button></div>
+      <p style="font-size:13px">בשתי האפשרויות התפקידים ייקבעו לפי מה שכל תלמיד/ה בחר/ה (להמשיך עם החוזקה או לאתגר בחוזקה אחרת). הפרויקט הנוכחי יישמר בארכיון, והפרופילים יתעדכנו בניסיון בתפקיד.</p>` : ''}</div>`;
+}
+// פתיחת הפרויקט הבא: ארכיון, ניסיון בתפקיד לפרופיל, תפקידים לפי הבחירות, וחזרה לשלב 2
+export async function startNextProject(T, keepTeams) {
+  const d = T.d, B = T.base, no = (d.meta?.projectNo || 1), pid = 'p' + no + '_' + Date.now().toString(36);
+  const del = {}, put = {};
+  put[`${B}/archive/${pid}`] = JSON.parse(JSON.stringify({ project: d.meta?.project || null, groups: d.groups || null, tasks: d.tasks || null, decisions: d.decisions || null,
+    deliver: d.deliver || null, parking: d.parking || null, challenge: d.challenge || null, reflection: d.reflection || null, at: Date.now() }));
+  // הפרופיל "משתכלל": כל תפקיד שבוצע בפרויקט נספר כניסיון בחוזקה
+  Object.values(d.groups || {}).forEach(g => Object.entries(g.members || {}).forEach(([sid, role]) => {
+    if (d.students?.[sid] && STR[role]) put[`${B}/profiles/${sid}/xp/${role}`] = (d.profiles?.[sid]?.xp?.[role] || 0) + 1;
+  }));
+  ['tasks', 'decisions', 'deliver', 'parking', 'play', 'reflection', 'challenge'].forEach(k => { del[`${B}/${k}`] = null; });
+  del[`${B}/game`] = null;
+  if (keepTeams) Object.entries(d.groups || {}).forEach(([gid, g]) => {
+    const m = membersOf(g).filter(id => d.students?.[id]);
+    put[`${B}/groups/${gid}/members`] = assignRoles(m, d.profiles, d.challenge);
+  });
+  put[`${B}/meta/stage`] = 2; put[`${B}/meta/projectNo`] = no + 1;
+  put[`${B}/meta/project`] = { name: '', desc: '', items: [], week: 1, weeks: d.meta?.project?.weeks || 5 };
+  await T.update(del); await T.update(put);
+  if (!keepTeams) { const [d2, p2] = autoGroupUpdates({ ...T, d: { ...d, groups: d.groups, history: d.history } }); delete p2[`${B}/meta/stage`]; await T.update(d2); await T.update(p2); }
 }
 export function wireJourney(T) {
   const d = T.d, stage = d.meta?.stage || 1, m = `${T.base}/meta`;
   document.querySelectorAll('[data-gotab]').forEach(b => b.onclick = () => T.goTab(b.dataset.gotab));
+  const startNext = async keepTeams => {
+    const n = Object.keys(d.challenge || {}).length, all = ids(d).length;
+    if (!await T.confirm(keepTeams ? 'לפתוח פרויקט חדש לאותם צוותים?' : 'לפתוח פרויקט חדש עם שיבוץ חדש?',
+      `${n} מתוך ${all} תלמידים בחרו איך להמשיך, והתפקידים ייקבעו לפי הבחירות. הלוח, ההחלטות והתוצרים של הפרויקט הנוכחי יישמרו בארכיון, והכיתה תחזור לשלב 2 ("הצוות שלי") כדי שכל אחד יראה את התפקיד החדש.`, 'לפתוח פרויקט חדש')) return;
+    await startNextProject(T, keepTeams);
+    T.toast('הפרויקט החדש נפתח. עכשיו כדאי למלא את שם הפרויקט, התיאור והתוצרים.'); T.focus('p-name');
+  };
+  $('next-same')?.addEventListener('click', () => startNext(true));
+  $('next-new')?.addEventListener('click', () => startNext(false));
   $('stage-next')?.addEventListener('click', async () => {
     const next = STAGES[stage], need = needsFirst(T);
     if (stage === 1 && !Object.keys(d.groups || {}).length) {
@@ -100,6 +133,7 @@ export function strengthsPanel(T) {
 }
 
 // ================= צוותים ושיבוץ =================
+export const choiceLabel = ch => ch?.role && STR[ch.role] ? `${ch.kind === 'continue' ? 'ממשיך/ה' : 'מאתגר/ת'}: ${STR[ch.role].name}${ch.partner ? ' · שותף חדש' : ''}` : 'בחר/ה אתגר';
 // השיבוץ אוטומטי. המורה יכול/ה לשנות שיבוץ של תלמיד/ה מסוים/ת: להעביר, להחליף או לשנות תפקיד.
 const NAMES = ['גשר', 'מגדלור', 'כוכב צפון', 'שורשים', 'מצפן', 'גל', 'אופק', 'ניצוץ'];
 const pastEdges = d => collaborationEdges({ history: d.history, game: d.game }); // בלי הצוותים הנוכחיים
@@ -153,7 +187,7 @@ function groupCard(T, gid, g, W) {
           ${avatar(id, d.students?.[id]?.name)}<span style="text-align:right"><b>${nm(d, id)}</b><span class="rl" style="display:block">${primaryOf(d.profiles?.[id]) ? 'חוזקה: ' + STR[primaryOf(d.profiles[id])].name : 'עוד בלי אבחון'}</span></span></button>
         <label class="sr-only" for="role-${id}">תפקיד של ${nm(d, id)}</label>
         <select class="field" id="role-${id}" data-role="${id}" data-gid="${gid}" style="width:auto;min-height:38px;padding:0 8px;font-size:14px">${CORE.map(k => `<option value="${k}" ${g.members[id] === k ? 'selected' : ''}>${STR[k].role}</option>`).join('')}</select>
-        ${ch || (d.meta?.mode === 'gifted' && isLeader(d.profiles?.[id])) ? `<span style="width:100%;display:flex;gap:4px;flex-wrap:wrap">${ch ? `<span class="chip" style="background:var(--primary-soft);color:var(--primary-press)">אתגר: ${{ role: 'תפקיד חדש', partner: 'שותף חדש', skill: 'מיומנות' }[ch.kind] || ''}</span>` : ''}${d.meta?.mode === 'gifted' && isLeader(d.profiles?.[id]) ? '<span class="chip" style="background:#EDE9FE;color:#5B21B6">מוביל/ה</span>' : ''}</span>` : ''}</li>`; }).join('')}</ul>
+        ${ch || (d.meta?.mode === 'gifted' && isLeader(d.profiles?.[id])) ? `<span style="width:100%;display:flex;gap:4px;flex-wrap:wrap">${ch ? `<span class="chip" style="background:var(--primary-soft);color:var(--primary-press)">${choiceLabel(ch)}</span>` : ''}${d.meta?.mode === 'gifted' && isLeader(d.profiles?.[id]) ? '<span class="chip" style="background:#EDE9FE;color:#5B21B6">מוביל/ה</span>' : ''}</span>` : ''}</li>`; }).join('')}</ul>
     ${st.repeats.map(([a, b, w]) => `<p class="nudge" style="font-size:13px">${icon('bell', 16)}${nm(d, a)} ו${nm(d, b)} כבר עבדו יחד ${w} פעמים</p>`).join('')}
     ${d.meta?.mode === 'gifted' && st.leads.length > 1 ? `<p class="nudge" style="font-size:13px">${icon('bell', 16)}${st.leads.length} מובילים באותה קבוצה</p>` : ''}
     ${!st.repeats.length && !st.missing.length ? `<p style="font-size:13px;background:var(--ok-soft);color:var(--ok-ink);border-radius:10px;padding:6px 8px">${icon('check', 14)} כל החוזקות מכוסות, ואין קליקות</p>` : ''}

@@ -134,6 +134,9 @@ function profile(ctx, scores, p) {
   <p class="muted" style="display:flex;gap:6px;align-items:center">${icon('lock', 16)}רק את/ה והמורה רואים את הפרופיל. הוא מתעדכן לאורך השנה.</p>
   ${sup ? `<div class="superpower">${orb(sup)}<div><div class="kicker" style="color:var(--yellow-ink)">כוח־על</div><b style="font-family:var(--head);font-size:22px">${STR[sup].name}</b>
     <div>${STR[sup].team}. זה המקום שבו את/ה יכול/ה ללמד אחרים בצוות.</div></div></div>` : ''}
+  ${p.xp && Object.keys(p.xp).length ? `<section class="card"><h2>${icon('star')}הניסיון שלך בתפקידים</h2><div class="covers" style="justify-content:flex-start">${Object.entries(p.xp).sort((a, b) => b[1] - a[1]).map(([k, n]) =>
+    `<span class="str-chip" style="background:${STR[k].soft};color:${STR[k].ink}"><span class="d" style="background:${STR[k].color}">${icon(STR[k].icon)}</span>${STR[k].role}: ${n === 1 ? 'פרויקט אחד' : n + ' פרויקטים'}</span>`).join('')}</div>
+    <p class="muted" style="font-size:14px;margin-top:8px">הפרופיל מתעדכן אחרי כל פרויקט, לפי התפקידים שעשית.</p></section>` : ''}
   <section class="card"><h2>החוזקות שלך</h2><ul class="sbars">${ks.map(k => `<li>${orb(k)}<b>${STR[k].name}</b>
     <span class="bar" role="img" aria-label="${STR[k].name}: ${scores[k]} מתוך 100"><i style="width:${scores[k]}%;background:${STR[k].color}"></i></span></li>`).join('')}</ul></section>
   <div class="grid2">

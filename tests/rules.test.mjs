@@ -124,6 +124,12 @@ await t('חבר/ת צוות מסמן/ת תוצר כהושלם', assertSucceeds(s
 await t('חבר/ת צוות רואה את סימוני התוצרים', assertSucceeds(get(ref(B2, `classes/${Q}/deliver/g1`))));
 await t('מי שלא בצוות לא מסמן תוצר', assertFails(set(ref(C2, `classes/${Q}/deliver/g1/1`), true)));
 await t('מי שלא בצוות לא רואה את הסימונים', assertFails(get(ref(C2, `classes/${Q}/deliver/g1`))));
+await t('תלמיד/ה בוחר/ת חוזקה לפרויקט הבא', assertSucceeds(set(ref(A2, `classes/${Q}/challenge/s1`), { kind: 'role', role: 'writing', from: 'research', title: 'לאתגר את עצמי', partner: true, at: now })));
+await t('המורה מעדכן/ת ניסיון בתפקיד בפרופיל', assertSucceeds(set(ref(T, `classes/${Q}/profiles/s1/xp/research`), 1)));
+await t('תלמיד/ה לא משנה לעצמו/ה ניסיון בתפקיד', assertFails(set(ref(A2, `classes/${Q}/profiles/s1/xp/research`), 50)));
+await t('תלמיד/ה עדיין מעדכן/ת ציון באבחון כשיש ניסיון', assertSucceeds(set(ref(A2, `classes/${Q}/profiles/s1/scores/writing`), 70)));
+await t('המורה שומר/ת פרויקט בארכיון', assertSucceeds(set(ref(T, `classes/${Q}/archive/p1`), { project: { name: 'א' }, at: 1 })));
+await t('תלמיד/ה לא קורא/ת את הארכיון', assertFails(get(ref(A2, `classes/${Q}/archive`))));
 await t('ערך לא חוקי בסימון נדחה', assertFails(set(ref(A2, `classes/${Q}/deliver/g1/2`), 'כן')));
 await t('חבר/ת צוות מוחק/ת משימה של הצוות', assertSucceeds(set(ref(A2, `classes/${Q}/tasks/g1/k9`), { t: 'זמני', owner: 's1', str: 'research', col: 'todo' }).then(() => remove(ref(A2, `classes/${Q}/tasks/g1/k9`)))));
 
