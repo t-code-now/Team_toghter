@@ -117,6 +117,12 @@ export function createFirebaseStore(config, emulator = false) {
       }).catch(() => cb(null));
       return () => { stopped = true; unPin(); unsubs.forEach(u => u()); };
     },
+    // ---- גישה כללית לפי נתיב ----
+    async get(path) { return val(path); },
+    watch(path, cb) { return onValue(r(path), s => cb(s.val()), err => { console.warn('watch', path, err.message); cb(null); }); },
+    async update(map) { await update(r('/'), map); },
+    key() { return push(r('ids')).key; },
+    ts() { return serverTimestamp(); },
     async sendThanks(code, from, to, tag, text) {
       const id = push(r(`classes/${code}/inbox/${to}`)).key, x = { id, from, to, tag, text: text || '', at: serverTimestamp() };
       await update(r('/'), { [`classes/${code}/inbox/${to}/${id}`]: x, [`classes/${code}/outbox/${from}/${id}`]: x });

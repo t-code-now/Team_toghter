@@ -51,10 +51,10 @@
         },
         "inbox": {
           "$to": {
-            ".read": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() === $to",
+            ".read": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && (root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() === $to || (root.child('classes').child($code).child('groupOf').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val()).val() !== null && root.child('classes').child($code).child('groupOf').child($to).val() === root.child('classes').child($code).child('groupOf').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val()).val()))",
             "$tid": {
               ".write": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && !data.exists() && root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() === newData.child('from').val()",
-              ".validate": "newData.hasChildren(['id', 'from', 'to', 'tag', 'at']) && newData.child('id').val() === $tid && newData.child('to').val() === $to && newData.child('from').val() !== $to && root.child('classes').child($code).child('students').child($to).exists() && newData.child('tag').isString() && newData.child('tag').val().length <= 40 && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 140)) && newData.child('at').val() <= now && root.child('classes').child($code).child('students').child(newData.child('from').val()).exists()"
+              ".validate": "newData.hasChildren(['id', 'from', 'to', 'tag', 'at']) && newData.child('id').val() === $tid && newData.child('to').val() === $to && newData.child('from').val() !== $to && root.child('classes').child($code).child('students').child($to).exists() && root.child('classes').child($code).child('students').child(newData.child('from').val()).exists() && newData.child('tag').isString() && newData.child('tag').val().length <= 40 && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 140)) && newData.child('at').val() <= now"
             }
           }
         },
@@ -62,9 +62,99 @@
           "$from": {
             ".read": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() === $from",
             "$tid": {
-              ".write": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && !data.exists() && root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() === $from",
+              ".write": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() === $from && !data.exists()",
               ".validate": "newData.child('id').val() === $tid && newData.child('from').val() === $from && newData.parent().parent().parent().child('inbox').child(newData.child('to').val()).child($tid).exists()"
             }
+          }
+        },
+        "profiles": {
+          "$sid": {
+            ".read": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() === $sid",
+            ".write": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() === $sid",
+            ".validate": "newData.hasChildren(['scores'])",
+            "scores": {
+              "$k": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100 && $k.matches(/^(research|creative|writing|organize|systems|logic|lead)$/)"
+              }
+            },
+            "sup": {
+              ".validate": "newData.isString()"
+            },
+            "at": {
+              ".validate": "newData.val() <= now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "groups": {
+          ".read": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val()"
+        },
+        "groupOf": {
+          ".read": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val()"
+        },
+        "history": {},
+        "game": {
+          ".read": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val()"
+        },
+        "play": {
+          "$pid": {
+            ".read": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('game').child('pairs').child($pid).child('m').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val()).exists()",
+            ".write": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('game').child('pairs').child($pid).child('m').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val()).exists()"
+          }
+        },
+        "results": {
+          "$sid": {
+            ".read": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && (root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() === $sid || (root.child('classes').child($code).child('groupOf').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val()).val() !== null && root.child('classes').child($code).child('groupOf').child($sid).val() === root.child('classes').child($code).child('groupOf').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val()).val()))",
+            "$gameId": {
+              ".write": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() === $sid",
+              ".validate": "newData.hasChildren(['score']) && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('score').val() <= 100"
+            }
+          }
+        },
+        "tasks": {
+          "$gid": {
+            ".read": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('groupOf').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val()).val() === $gid",
+            "$tid": {
+              ".write": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('groupOf').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val()).val() === $gid",
+              ".validate": "newData.hasChildren(['t', 'col']) && newData.child('t').isString() && newData.child('t').val().length <= 80 && newData.child('col').val().matches(/^(todo|doing|review|done)$/) && (newData.child('col').val() !== 'done' || data.child('col').val() === 'done' || (newData.child('fb').child('from').val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && newData.child('owner').val() !== root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val()))"
+            }
+          }
+        },
+        "decisions": {
+          "$gid": {
+            ".read": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('groupOf').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val()).val() === $gid",
+            "$did": {
+              ".write": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('groupOf').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val()).val() === $gid"
+            }
+          }
+        },
+        "parking": {
+          "$gid": {
+            ".read": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('groupOf').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val()).val() === $gid",
+            "$nid": {
+              ".write": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('groupOf').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val()).val() === $gid && !data.exists()",
+              ".validate": "newData.child('from').val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && newData.child('text').isString() && newData.child('text').val().length <= 80"
+            }
+          }
+        },
+        "notes": {
+          "$sid": {
+            ".read": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() === $sid"
+          }
+        },
+        "reflection": {
+          "$sid": {
+            ".read": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() === $sid",
+            ".write": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() === $sid"
+          }
+        },
+        "challenge": {
+          "$sid": {
+            ".read": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() === $sid",
+            ".write": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() === $sid",
+            ".validate": "newData.hasChildren(['kind', 'title'])"
           }
         },
         "$other": {

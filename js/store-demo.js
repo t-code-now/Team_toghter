@@ -2,7 +2,7 @@
 // שתי לשוניות באותו דפדפן (מורה ותלמיד) מסתנכרנות ביניהן, כדי שאפשר לבדוק את הזרימה המלאה.
 import { DEFAULT_CONTENT, randomClassCode, randomPin } from './store.js';
 
-const KEY = 'teamplus-demo-v1';
+const KEY = 'teamplus-demo-v2';
 const TEACHER = { uid: 'demo-teacher', name: 'המורה (הדגמה)' };
 const NAMES = ['יוני', 'נועה', 'איתי', 'מאיה', 'שירה', 'עומר', 'תמר', 'דניאל', 'אריאל', 'ליה', 'רועי', 'הדר', 'אלון', 'יעל', 'נדב', 'רוני'];
 
@@ -21,8 +21,47 @@ function seed() {
                 t('t4', 's4', 's2', DEFAULT_CONTENT.tags[0], '', 3)];
   const inbox = {}, outbox = {};
   list.forEach(x => { (inbox[x.to] ||= {})[x.id] = x; (outbox[x.from] ||= {})[x.id] = x; });
-  return { classes: { K7M2: { meta: { name: 'ו׳2', createdAt: now, mode: 'regular' }, teachers: { [TEACHER.uid]: true },
-    students, pins, pinIndex, content: DEFAULT_CONTENT, inbox, outbox } } };
+  // כיתת ההדגמה נמצאת באמצע הפרויקט (שלב 4), כדי שאפשר לראות את כל המסע
+  const G = { g1: ['גשר', ['s1', 's2', 's3', 's4']], g2: ['מגדלור', ['s5', 's6', 's7', 's8']], g3: ['כוכב צפון', ['s9', 's10', 's11', 's12']], g4: ['שורשים', ['s13', 's14', 's15', 's16']] };
+  const ROLE = ['organize', 'creative', 'research', 'writing'], ORDER = ['research', 'writing', 'organize', 'creative'];
+  const groups = {}, groupOf = {}, profiles = {};
+  Object.entries(G).forEach(([gid, [name, ids]], gi) => {
+    groups[gid] = { name, color: gi, members: {} };
+    ids.forEach((sid, k) => {
+      const main = gi === 0 ? ROLE[k] : ORDER[k];
+      groups[gid].members[sid] = main; groupOf[sid] = gid;
+      const scores = { research: 45, writing: 45, organize: 45, creative: 45 };
+      scores[main] = 78 + ((k * 7 + gi * 3) % 15); scores[ORDER[(ORDER.indexOf(main) + 1) % 4]] = 60 + k * 3;
+      profiles[sid] = { scores, at: now - 20 * 864e5 };
+    });
+  });
+  profiles.s1 = { scores: { organize: 84, research: 72, creative: 58, writing: 41 }, sup: 'organize', at: now - 20 * 864e5 };
+  const T = (id, t, owner, str, col, extra = {}) => ({ t, owner, str, col, at: now - 5 * 864e5, ...extra });
+  const tasks = { g1: {
+    k1: T('k1', 'לאסוף 3 דוגמאות לערים ירוקות בעולם', 's3', 'research', 'todo'),
+    k2: T('k2', 'לחלק משימות לשבוע 4', 's1', 'organize', 'todo'),
+    k3: T('k3', 'לבנות תבנית לשקפים', null, 'creative', 'todo'),
+    k4: T('k4', 'לכתוב פתיח למצגת', 's4', 'writing', 'doing'),
+    k5: T('k5', 'לעצב שקף שער', 's2', 'creative', 'review'),
+    k6: T('k6', 'סקר בכיתה על תחבורה', 's4', 'research', 'done', { fb: { from: 's2', text: 'השאלות ברורות' }, doneAt: now - 2 * 864e5 }),
+    k7: T('k7', 'לנסח את שאלת החקר', 's4', 'writing', 'done', { fb: { from: 's1', text: 'קצר וממוקד' }, doneAt: now - 3 * 864e5 }),
+    k8: T('k8', 'טבלת נתונים מהסקר', 's4', 'organize', 'done', { fb: { from: 's3', text: 'בדקתי את הסכומים' }, doneAt: now - 1 * 864e5 }),
+  } };
+  const decisions = { g1: { d1: { q: 'איך נקרא לעיר שלנו?', by: 's1', at: now - 4 * 864e5,
+    ideas: { s1: 'עיר החוזקות', s2: 'ירוקה', s3: 'עיר הגשרים', s4: 'נוף חדש' }, votes: { s1: 's3', s2: 's3', s3: 's3', s4: 's2' }, chosen: 's3' } } };
+  const results = {}; ['s1', 's2', 's3', 's4', 's5', 's6', 's9', 's10', 's13'].forEach((sid, i) => { results[sid] = { w1: { score: 55 + (i * 9) % 40, at: now - 6 * 864e5 } }; });
+  return { classes: { K7M2: { meta: { name: 'ו׳2', createdAt: now, mode: 'regular', stage: 4, project: { name: 'עיר של מחר', week: 3, weeks: 5 } },
+    teachers: { [TEACHER.uid]: true }, students, pins, pinIndex, content: DEFAULT_CONTENT, inbox, outbox,
+    groups, groupOf, profiles, tasks, decisions, results, notes: { s1: 'השבוע ראיתי שלפני שחילקת משימות שאלת את כל הצוות מה דעתם. בשבוע הבא כדאי לתת לאיתי להוביל את פגישת הפתיחה.' } } } };
+}
+
+// ---- עזרים לגישה לפי נתיב, כמו ב־Firebase ----
+const parts = p => p.split('/').filter(Boolean);
+function getAt(root, p) { let o = root; for (const k of parts(p)) { if (o == null) return null; o = o[k]; } return o ?? null; }
+function setAt(root, p, v) {
+  const ks = parts(p); let o = root;
+  for (let i = 0; i < ks.length - 1; i++) { if (o[ks[i]] == null || typeof o[ks[i]] !== 'object') { if (v === null) return; o[ks[i]] = {}; } o = o[ks[i]]; }
+  if (v === null) delete o[ks.at(-1)]; else o[ks.at(-1)] = v;
 }
 
 export function createDemoStore() {
@@ -90,5 +129,12 @@ export function createDemoStore() {
       (c.inbox[to] ||= {})[id] = x; (c.outbox[from] ||= {})[id] = x; changed();
     },
     async resetDemo() { db = seed(); changed(); },
+
+    // ---- גישה כללית לפי נתיב (אותו ממשק כמו ב־Firebase) ----
+    async get(path) { return clone(getAt(db, path)); },
+    watch(path, cb) { let last; return watch(() => { const v = JSON.stringify(getAt(db, path)); if (v !== last) { last = v; cb(JSON.parse(v)); } }); },
+    async update(map) { Object.entries(map).forEach(([p, v]) => setAt(db, p, v === undefined ? null : clone(v))); changed(); },
+    key() { return 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); },
+    ts() { return Date.now(); },
   };
 }
