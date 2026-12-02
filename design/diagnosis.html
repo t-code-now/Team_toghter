@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>צוות+ – אבחון חוזקות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --primary: #2563EB; --primary-press: #1D4ED8; --primary-soft: #DBEAFE;
+    --yellow: #F59E0B; --yellow-soft: #FEF3C7; --yellow-ink: #92400E;
+    --violet-soft: #EDE9FE; --violet-ink: #5B21B6;
+    --bg: #EFF6FF; --card: #FFFFFF; --fg: #0F172A; --muted: #475569; --line: #E2E8F0;
+    --ok: #059669; --ok-soft: #D1FAE5; --ok-ink: #065F46;
+    --s-research: #2563EB; --s-creative: #DB2777; --s-writing: #7C3AED; --s-organize: #059669;
+    --g-systems: #0891B2; --g-logic: #4F46E5; --g-lead: #C2410C;
+    --shadow-card: 0 1px 2px rgba(15,23,42,.06), 0 8px 20px -8px rgba(37,99,235,.25);
+    --head: "Fredoka", "Rubik", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--fg); font-family: "Rubik", system-ui, sans-serif; font-size: 16px; line-height: 1.5; }
+  h1, h2, h3, p { margin: 0; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+  [tabindex="-1"]:focus { outline: none; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .muted { color: var(--muted); }
+  .card { background: var(--card); border-radius: 20px; box-shadow: var(--shadow-card); padding: 24px; min-width: 0; }
+  svg.i { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  .btn { min-height: 48px; padding: 0 22px; border: 0; border-radius: 14px; cursor: pointer; font: inherit; font-weight: 700; font-size: 17px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--primary); color: #fff; text-decoration: none;
+    box-shadow: 0 4px 0 var(--primary-press); transition: transform .18s ease-out, box-shadow .18s ease-out; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--primary-press); }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; }
+  .btn.alt { background: #fff; color: var(--primary-press); box-shadow: 0 4px 0 var(--primary-soft), inset 0 0 0 2px var(--primary-soft); }
+  .btn-ghost { background: transparent; border: 0; color: var(--primary-press); font: inherit; font-weight: 700; min-height: 44px; padding: 0 12px; border-radius: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-ghost:hover { background: var(--primary-soft); }
+  .field { min-height: 48px; border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fff; width: 100%; font: inherit; }
+  .field:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+
+  .demo { background: var(--fg); color: #fff; font-size: 14px; padding: 8px 16px; display: flex; align-items: center; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .demo [role=radiogroup] { display: inline-flex; background: #1E293B; border-radius: 10px; padding: 3px; }
+  .demo button { background: transparent; color: #CBD5E1; border: 0; font: inherit; padding: 6px 12px; border-radius: 8px; cursor: pointer; min-height: 36px; }
+  .demo button[aria-checked=true] { background: #fff; color: var(--fg); font-weight: 700; }
+  .demo .link { color: #fff; text-decoration: underline; }
+
+  .wrap { max-width: 860px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 16px; }
+  .crumb { font-size: 14px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .crumb a { color: var(--primary-press); text-decoration: none; font-weight: 500; }
+  h1.big { font-family: var(--head); font-weight: 600; font-size: 30px; }
+
+  /* ---- פתיחה ---- */
+  .intro { text-align: center; display: grid; gap: 16px; justify-items: center; }
+  .intro .orbs { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .orb { width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; color: #fff; box-shadow: 0 4px 0 rgba(15,23,42,.15); }
+  .orb svg { width: 30px; height: 30px; }
+  .promise { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; text-align: right; max-width: 460px; }
+  .promise li { display: flex; gap: 10px; align-items: flex-start; }
+  .promise svg { color: var(--ok); margin-top: 2px; }
+
+  /* ---- מפת אתגרים ---- */
+  .hub { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .tile { border: 0; background: #fff; border-radius: 18px; padding: 16px; text-align: right; font: inherit; cursor: pointer; box-shadow: var(--shadow-card);
+    display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; transition: transform .15s ease-out; position: relative; }
+  .tile:hover { transform: translateY(-2px); }
+  .tile .orb { width: 52px; height: 52px; border-radius: 16px; grid-row: span 2; }
+  .tile .orb svg { width: 26px; height: 26px; }
+  .tile b { font-size: 17px; }
+  .tile span { font-size: 14px; color: var(--muted); }
+  .tile.done { background: #F8FAFC; box-shadow: none; }
+  .tile.done::after { content: "בוצע"; position: absolute; top: 12px; left: 12px; font-size: 12px; font-weight: 700; color: var(--ok-ink); background: var(--ok-soft); border-radius: 999px; padding: 1px 8px; }
+  .tile.gift { box-shadow: var(--shadow-card), inset 0 0 0 2px var(--violet-soft); }
+  .tile.super { grid-column: 1 / -1; background: linear-gradient(135deg, #FFFBEB, #FEF3C7); }
+  .tile[disabled] { opacity: .5; cursor: not-allowed; transform: none; }
+  .hub-prog { display: flex; align-items: center; gap: 12px; }
+  .hub-prog .bar { flex: 1; height: 10px; border-radius: 5px; background: #fff; overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); }
+  .hub-prog .bar i { display: block; height: 100%; background: var(--primary); border-radius: 5px; transition: width .4s; }
+
+  /* ---- אתגר ---- */
+  .ch-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .ch-head .orb { width: 48px; height: 48px; border-radius: 14px; }
+  .ch-head .orb svg { width: 24px; height: 24px; }
+  .ch-head .k { font-size: 13px; font-weight: 700; color: var(--muted); }
+  .ch-head h2 { font-family: var(--head); font-weight: 600; font-size: 24px; }
+  .ch-head .timer { margin-inline-start: auto; font-family: var(--head); font-weight: 700; font-size: 22px; background: var(--yellow-soft); color: var(--yellow-ink); border-radius: 999px; padding: 4px 14px; font-variant-numeric: tabular-nums; }
+  .task { font-size: 18px; font-weight: 500; margin-bottom: 14px; }
+  .opts { display: grid; gap: 8px; }
+  .opt { width: 100%; text-align: right; border: 0; background: #F8FAFC; border-radius: 14px; padding: 12px 14px; min-height: 52px; font: inherit; cursor: pointer; display: flex; gap: 10px; align-items: center; box-shadow: inset 0 0 0 2px transparent; }
+  .opt:hover { background: #F1F5F9; }
+  .opt[aria-pressed=true], .opt[aria-checked=true] { background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); font-weight: 700; }
+  .opt .box { width: 22px; height: 22px; border-radius: 6px; border: 2px solid #94A3B8; flex: none; display: grid; place-items: center; background: #fff; }
+  .opt[aria-pressed=true] .box { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .opt .box svg { width: 14px; height: 14px; stroke-width: 3; }
+  .opt .fact { display: block; font-size: 14px; font-weight: 400; color: var(--ok-ink); margin-top: 2px; }
+  .counter { font-size: 14px; color: var(--muted); margin: 8px 0; }
+  .order { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .order li { display: flex; align-items: center; gap: 10px; background: #F8FAFC; border-radius: 14px; padding: 8px 10px; }
+  .order .num { width: 30px; height: 30px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-weight: 700; flex: none; box-shadow: inset 0 0 0 2px var(--line); }
+  .order .txt { flex: 1; }
+  .order .mv { display: flex; gap: 4px; }
+  .order .mv button { width: 40px; height: 40px; border: 0; border-radius: 10px; background: #fff; cursor: pointer; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px var(--line); }
+  .order .mv button:hover { background: var(--primary-soft); }
+  .order .mv button:disabled { opacity: .3; cursor: default; }
+  .order li.moved { animation: flash .5s ease-out; }
+  @keyframes flash { from { background: var(--primary-soft); } }
+  .ideas { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .ideas li { background: var(--violet-soft); color: var(--violet-ink); border-radius: 999px; padding: 4px 12px; font-size: 14px; }
+  .addrow { display: flex; gap: 8px; }
+  .addrow .btn { min-height: 48px; }
+  .enjoy { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 16px; }
+  .enjoy legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
+  .enjoy fieldset { border: 0; padding: 0; margin: 0; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .seg button { border: 0; background: #F1F5F9; border-radius: 12px; min-height: 44px; font: inherit; cursor: pointer; }
+  .seg button[aria-checked=true] { background: var(--primary); color: #fff; font-weight: 700; }
+  .ch-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+
+  /* ---- משוב קצר אחרי אתגר ---- */
+  .after { text-align: center; display: grid; gap: 12px; justify-items: center; }
+  .after .orb { width: 72px; height: 72px; border-radius: 22px; }
+
+  /* ---- פרופיל ---- */
+  .profile { display: grid; gap: 16px; }
+  .p-head { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .p-head .av { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-family: var(--head); font-weight: 700; font-size: 24px; }
+  .private { font-size: 13px; color: var(--muted); display: inline-flex; gap: 4px; align-items: center; }
+  .private svg { width: 14px; height: 14px; }
+  .bars { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  .bars li { display: grid; grid-template-columns: 40px 140px 1fr; gap: 10px; align-items: center; }
+  .bars .orb { width: 40px; height: 40px; border-radius: 12px; box-shadow: none; }
+  .bars .orb svg { width: 20px; height: 20px; }
+  .bars .nm { font-weight: 700; }
+  .bars .nm small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+  .bars .bar { height: 14px; border-radius: 7px; background: var(--line); overflow: hidden; }
+  .bars .bar i { display: block; height: 100%; border-radius: 7px; transition: width .8s ease-out; }
+  .superpower { display: flex; gap: 14px; align-items: center; background: linear-gradient(135deg, #FFFBEB, #FEF3C7); border-radius: 18px; padding: 16px; }
+  .superpower .orb { width: 64px; height: 64px; border-radius: 50%; box-shadow: 0 0 0 6px #fff, 0 0 0 9px var(--yellow); }
+  .superpower .k { font-size: 13px; font-weight: 700; color: var(--yellow-ink); }
+  .superpower b { font-family: var(--head); font-size: 22px; font-weight: 600; display: block; }
+  .two { display: grid; gap: 16px; grid-template-columns: 1fr; }
+  @media (min-width: 720px) { .two { grid-template-columns: 1fr 1fr; } }
+  .zone { display: flex; gap: 10px; align-items: flex-start; background: #F8FAFC; border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; }
+  .zone svg { color: var(--ok); margin-top: 2px; }
+  .timeline { list-style: none; padding: 0; margin: 0; display: flex; gap: 0; font-size: 13px; }
+  .timeline li { flex: 1; text-align: center; color: var(--muted); position: relative; padding-top: 18px; }
+  .timeline li::before { content: ""; position: absolute; top: 4px; right: 50%; width: 12px; height: 12px; transform: translateX(50%); border-radius: 50%; background: var(--line); z-index: 1; }
+  .timeline li::after { content: ""; position: absolute; top: 9px; right: 50%; width: 100%; height: 2px; background: var(--line); z-index: 0; }
+  .timeline li:last-child::after { display: none; }
+  .timeline li.on { color: var(--fg); font-weight: 700; }
+  .timeline li.on::before { background: var(--primary); }
+
+  @media (max-width: 520px) { .bars li { grid-template-columns: 36px 100px 1fr; } h1.big { font-size: 26px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="demo" aria-label="מצב הדגמה">
+  <span id="demo-lbl">הדגמה – מצב כיתה:</span>
+  <div role="radiogroup" aria-labelledby="demo-lbl">
+    <button type="button" role="radio" aria-checked="true" data-mode="regular">רגיל</button>
+    <button type="button" role="radio" aria-checked="false" data-mode="gifted">מחוננים</button>
+  </div>
+  <button type="button" class="link" id="demo-profile" style="background:none;border:0;color:#fff;cursor:pointer;font:inherit;text-decoration:underline;min-height:36px">לדלג לפרופיל לדוגמה</button>
+</div>
+
+<div class="wrap">
+  <nav class="crumb" aria-label="מיקום"><a href="student.html#home">הבית שלי</a><span aria-hidden="true">/</span><span>החוזקות שלי</span></nav>
+  <main id="view"></main>
+  <p class="sr-only" aria-live="polite" id="announce"></p>
+</div>
+
+<script>
+  // ---------- הגדרות ----------
+  const ICON = {
+    research: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+    creative: '<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>',
+    writing: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    organize: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',
+    systems: '<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M11 7.2 6.2 16.8M13 7.2l4.8 9.6M7.5 19h9"/>',
+    logic: '<path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+    lead: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/>',
+    star: '<path d="M12 2l3 7h7l-5.5 4.5 2 7.5-6.5-4.5L5.5 21l2-7.5L2 9h7z"/>',
+    ok: '<path d="M20 6 9 17l-5-5"/>', up: '<path d="m18 15-6-6-6 6"/>', down: '<path d="m6 9 6 6 6-6"/>', sprout: '<path d="M12 22V12M12 12C12 7 8 4 3 4c0 5 4 8 9 8zM12 12c0-4 3-7 8-7 0 4-3 7-8 7z"/>',
+    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', next: '<path d="M19 12H5M11 18l-6-6 6-6"/>',
+  };
+  const ic = (k, s) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"${s ? ` style="width:${s}px;height:${s}px"` : ''}>${ICON[k]}</svg>`;
+  const STR = {
+    research: { name: 'חקר', color: 'var(--s-research)', game: 'הבלש', blurb: 'למצוא את הרמזים החשובים', role: 'חוקר', team: 'לשאול את השאלה הנכונה ולבדוק לפני שמחליטים' },
+    creative: { name: 'יצירתיות', color: 'var(--s-creative)', game: 'כוס נייר', blurb: 'כמה שיותר רעיונות בדקה', role: 'מעצב-פרזנטור', team: 'להביא רעיון שאף אחד לא חשב עליו' },
+    writing: { name: 'כתיבה', color: 'var(--s-writing)', game: 'הסיפור המבולבל', blurb: 'לסדר סיפור ולכתוב לו סוף', role: 'עורך', team: 'להפוך רעיונות למילים שכולם מבינים' },
+    organize: { name: 'ארגון', color: 'var(--s-organize)', game: 'הדוכן ביריד', blurb: 'לתכנן מה עושים קודם', role: 'מנהל משימות', team: 'לדאוג שכולם יודעים מה עושים ומתי' },
+    systems: { name: 'חשיבה מערכתית', color: 'var(--g-systems)', game: 'מה יקרה אם', blurb: 'לראות השפעות שלא רואים מיד', gifted: true, team: 'לראות איך כל החלקים של הפרויקט מתחברים' },
+    logic: { name: 'בקרה לוגית', color: 'var(--g-logic)', game: 'איפה הטעות', blurb: 'למצוא את החור בטיעון', gifted: true, team: 'לתפוס טעות לפני שהיא נכנסת לעבודה' },
+    lead: { name: 'הובלה רעיונית', color: 'var(--g-lead)', game: 'הצוות התקוע', blurb: 'לעזור לצוות להתקדם', gifted: true, team: 'לחבר בין רעיונות של אחרים לכיוון אחד' },
+  };
+  const CORE = ['research', 'creative', 'writing', 'organize'], GIFT = ['systems', 'logic', 'lead'];
+  const state = { mode: 'regular', view: 'intro', cur: null, scores: {}, enjoy: null, sup: null, supTried: false, c: {} };
+  const keys = () => state.mode === 'gifted' ? [...CORE, ...GIFT] : CORE;
+  const $ = id => document.getElementById(id);
+  const V = () => $('view');
+  const announce = t => $('announce').textContent = t;
+  const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const shuffle = (a, seed = 3) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { seed = (seed * 9301 + 49297) % 233280; const j = Math.floor(seed / 233280 * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const orb = (k, s = '') => `<span class="orb" style="background:${STR[k].color}${s}" aria-hidden="true">${ic(k)}</span>`;
+  function show(view, focusId) { state.view = view; render(); requestAnimationFrame(() => (focusId ? $(focusId) : V().querySelector('h1,h2'))?.focus()); window.scrollTo({ top: 0 }); }
+
+  // ---------- נתוני האתגרים ----------
+  const RESEARCH = { q: 'למה הגינה של השכונה ריקה בבקרים? בחר/י עד 3 רמזים לבדוק.',
+    clues: [['השערים נפתחים רק בשעה 10:00', 1, 'נכון: השלט על השער אומר 10:00–20:00'], ['יש בגינה 12 עצים', 0, 'נכון, אבל זה לא מסביר את הבקר'],
+      ['אין צל בגינה עד הצהריים', 1, 'נכון: העצים עוד קטנים'], ['הספסלים צבועים ירוק', 0, 'נכון, אבל לא קשור'],
+      ['בית הספר הסמוך מתחיל ב־8:00', 1, 'נכון: רוב הילדים בשכונה בבית הספר'], ['הגינה נבנתה ב־2010', 0, 'נכון, אבל לא קשור לשעות']],
+    concl: ['כי הגינה ישנה', 'כי השערים נסגרים בבוקר ורוב הילדים בבית הספר', 'כי הספסלים לא נוחים'], right: 1 };
+  const WRITING = { right: ['נועה מצאה מפה ישנה בעליית הגג.', 'על המפה היה מסומן איקס ליד העץ הגדול בחצר.', 'היא קראה לאחיה, והם התחילו לחפור.', 'אחרי חצי שעה האת פגעה במשהו קשה.'] };
+  const ORGANIZE = { right: ['לבדוק מה צריך לדוכן', 'לחלק תפקידים בצוות', 'להביא את החומרים', 'לבנות את הדוכן', 'לתלות שלט ולפתוח'] };
+  const COMMON = ['לשתות', 'עציץ', 'עפרונות', 'כוס', 'טלפון', 'כובע'];
+  const MCQ = {
+    systems: [{ q: 'העירייה סוגרת את הרחוב הראשי לרכבים. מה מהבאים הוא השפעה <b>עקיפה</b>, שלא רואים מיד?', o: ['פחות רכבים ברחוב', 'יותר רעש ברחובות הצדדיים, כי הרכבים עוברים לשם', 'אפשר ללכת באמצע הרחוב'], r: 1 },
+              { q: 'בבית הספר הוסיפו עוד הפסקה. מה עלול לקרות בהמשך השבוע?', o: ['יום הלימודים יתארך או שיעור יתקצר', 'התלמידים ישמחו', 'שום דבר'], r: 0 }],
+    logic: [{ q: '"כל מי שמתאמן מנצח. דני ניצח. לכן דני התאמן." איפה הטעות?', o: ['אין טעות', 'אפשר לנצח גם בלי להתאמן, אז הניצחון לא מוכיח אימון', 'דני לא באמת ניצח'], r: 1 },
+            { q: '"בכיתה שלנו 3 תלמידים אוהבים שוקולד, אז רוב הילדים בארץ אוהבים שוקולד." מה הבעיה?', o: ['3 תלמידים זה מעט מדי כדי להסיק על כל הארץ', 'שוקולד לא בריא', 'אין בעיה'], r: 0 }],
+    lead: [{ q: 'הצוות תקוע: חצי רוצים סרטון, חצי רוצים מצגת. מה הכי עוזר להתקדם?', o: ['להחליט לבד ולהודיע לכולם', 'לשאול מה כל רעיון נותן, ולחפש פתרון שמחבר את שניהם', 'לדחות לשבוע הבא'], r: 1 },
+           { q: 'חבר/ה בצוות שותק/ת כל הפגישה. מה תעשה/תעשי?', o: ['להמשיך, כנראה אין לו/ה מה להגיד', 'לשאול ישירות מה דעתו/ה על רעיון מסוים', 'לבקש מהמורה להתערב'], r: 1 }],
+  };
+  // מבחן כוח־על: אתגר קשה יותר בחוזקה המובילה
+  const SUPER = {
+    research: { q: 'סקר בכיתה מצא ש־80% מהתלמידים מגיעים ברגל. מה <b>הכי</b> חשוב לבדוק לפני שמסיקים על כל העיר?', o: ['כמה תלמידים ענו על הסקר', 'האם הכיתה שלנו גרה קרוב לבית הספר יותר מאחרים', 'איזה צבע הטופס'], r: 1 },
+    creative: { q: 'צריך לפרסם יריד בלי כסף ובלי אינטרנט. איזה רעיון הכי מקורי ועדיין עובד?', o: ['לתלות מודעות', 'מסלול גירי צבע על המדרכה מבית הספר עד היריד', 'לספר לחברים'], r: 1 },
+    writing: { q: 'איזו כותרת הכי טובה לכתבה על גינה שהתלמידים שיפצו?', o: ['גינה', 'התלמידים שיפצו את הגינה שבשכונה שלנו בשבוע שעבר', 'מהשערים הנעולים לגינה של כולם'], r: 2 },
+    organize: { q: 'נשארו 3 ימים, ו־2 משימות תלויות זו בזו. מה עושים קודם?', o: ['את המשימה הקלה', 'את המשימה שהשנייה תלויה בה', 'את שתיהן במקביל'], r: 1 },
+    systems: MCQ.systems[0], logic: MCQ.logic[0], lead: MCQ.lead[0],
+  };
+
+  // ---------- תצוגות ----------
+  function render() {
+    const v = state.view;
+    if (v === 'intro') return renderIntro();
+    if (v === 'hub') return renderHub();
+    if (v === 'play') return renderPlay();
+    if (v === 'after') return renderAfter();
+    if (v === 'profile') return renderProfile();
+  }
+  function renderIntro() {
+    V().innerHTML = `<section class="card intro" aria-labelledby="in-h">
+      <div class="orbs">${keys().map(k => orb(k)).join('')}</div>
+      <h1 class="big" id="in-h" tabindex="-1">בואו נגלה במה את/ה הכי חזק/ה</h1>
+      <p class="muted" style="max-width:520px">${keys().length} אתגרים קצרים, כ־2 דקות כל אחד. אפשר לעשות אותם בכל סדר, גם בכמה ימים.</p>
+      <ul class="promise">
+        <li>${ic('ok')}<span><b>זה לא מבחן.</b> אין ציון ואין "נכשלת". בסוף מקבלים פרופיל.</span></li>
+        <li>${ic('ok')}<span>הפרופיל עוזר להרכיב צוותים שבהם לכל אחד/ת יש מקום.</span></li>
+        <li>${ic('ok')}<span>רק את/ה והמורה רואים אותו, והוא מתעדכן לאורך השנה.</span></li>
+      </ul>
+      <button class="btn" type="button" id="go">בואו נתחיל ${ic('next')}</button></section>`;
+    $('go').onclick = () => show('hub');
+  }
+  function renderHub() {
+    const ks = keys(), done = ks.filter(k => state.scores[k] != null).length, all = done === ks.length;
+    const top = all ? topKey() : null;
+    V().innerHTML = `<section aria-labelledby="hub-h" style="display:grid;gap:16px">
+      <div><h1 class="big" id="hub-h" tabindex="-1">האתגרים שלך</h1>
+        <div class="hub-prog" style="margin-top:8px"><span class="muted" style="font-size:14px">${done} מתוך ${ks.length}</span>
+          <div class="bar" role="progressbar" aria-label="התקדמות" aria-valuemin="0" aria-valuemax="${ks.length}" aria-valuenow="${done}"><i style="width:${100 * done / ks.length}%"></i></div></div></div>
+      <div class="hub">${ks.map(k => { const d = state.scores[k] != null;
+        return `<button type="button" class="tile ${d ? 'done' : ''} ${STR[k].gifted ? 'gift' : ''}" data-play="${k}" ${d ? 'disabled' : ''}>${orb(k)}
+          <b>${STR[k].game}</b><span>${STR[k].name} · ${STR[k].blurb}</span></button>`; }).join('')}
+        ${all ? `<button type="button" class="tile super" data-super="1" ${state.supTried ? 'disabled' : ''}>
+          <span class="orb" style="background:var(--yellow)" aria-hidden="true">${ic('star')}</span>
+          <b>מבחן כוח־על: ${STR[top].name}</b><span>${state.supTried ? 'בוצע' : 'יצאת הכי חזק/ה ב' + STR[top].name + '. רוצה אתגר קשה יותר?'}</span></button>` : ''}
+      </div>
+      ${all ? `<div style="display:flex;justify-content:center"><button class="btn ${state.supTried ? '' : 'alt'}" type="button" id="to-prof">לראות את הפרופיל שלי</button></div>` : ''}
+    </section>`;
+    V().querySelectorAll('[data-play]').forEach(b => b.onclick = () => startChallenge(b.dataset.play));
+    V().querySelector('[data-super]')?.addEventListener('click', () => startChallenge('super'));
+    $('to-prof')?.addEventListener('click', () => show('profile'));
+  }
+  function startChallenge(k) {
+    state.cur = k; state.enjoy = null;
+    state.c = { picks: new Set(), concl: null, ideas: [], order: null, ans: {}, left: 60 };
+    if (k === 'writing') state.c.order = shuffle(WRITING.right, 5);
+    if (k === 'organize') state.c.order = shuffle(ORGANIZE.right, 11);
+    show('play', 'ch-h');
+  }
+  function head(k, title) {
+    const isSup = k === 'super', s = isSup ? STR[topKey()] : STR[k];
+    return `<div class="ch-head">${isSup ? `<span class="orb" style="background:var(--yellow)" aria-hidden="true">${ic('star')}</span>` : orb(k)}
+      <div><div class="k">${isSup ? 'מבחן כוח־על · ' + s.name : s.name}</div><h2 id="ch-h" tabindex="-1">${title}</h2></div>
+      ${k === 'creative' ? `<span class="timer" role="timer" id="timer">1:00</span>` : ''}</div>`;
+  }
+  const enjoyHtml = () => `<div class="enjoy"><fieldset><legend id="enj-l">כמה נהנית מהאתגר הזה?</legend>
+    <div class="seg" role="radiogroup" aria-labelledby="enj-l">${['פחות', 'בסדר', 'מאוד'].map((t, k) => `<button type="button" role="radio" aria-checked="${state.enjoy === k}" data-enj="${k}">${t}</button>`).join('')}</div></fieldset></div>`;
+  function foot(ready) {
+    return `<div class="ch-foot"><button class="btn-ghost" type="button" id="back">חזרה לאתגרים</button>
+      <button class="btn" type="button" id="finish" ${ready && state.enjoy != null ? '' : 'disabled'}>סיימתי</button></div>`;
+  }
+  let timerH;
+  function renderPlay() {
+    clearInterval(timerH);
+    const k = state.cur, c = state.c; let body = '', ready = false;
+    if (k === 'research') {
+      body = `<p class="task">${RESEARCH.q}</p><div class="opts">${RESEARCH.clues.map(([t, , f], i) => `<button type="button" class="opt" aria-pressed="${c.picks.has(i)}" data-clue="${i}">
+        <span class="box">${c.picks.has(i) ? ic('ok') : ''}</span><span>${t}${c.checked && c.picks.has(i) ? `<span class="fact">${f}</span>` : ''}</span></button>`).join('')}</div>
+        <p class="counter">${c.picks.size} מתוך 3 רמזים</p>
+        ${c.checked ? `<p class="task" style="margin-top:16px">אז למה הגינה ריקה בבקרים?</p><div class="opts" role="radiogroup" aria-label="מסקנה">${RESEARCH.concl.map((t, i) =>
+          `<button type="button" class="opt" role="radio" aria-checked="${c.concl === i}" data-concl="${i}">${t}</button>`).join('')}</div>`
+          : `<button class="btn alt" type="button" id="check" ${c.picks.size ? '' : 'disabled'}>לבדוק את הרמזים</button>`}`;
+      ready = c.concl != null;
+    } else if (k === 'creative') {
+      body = `<p class="task">מה עוד אפשר לעשות עם כוס נייר? כמה שיותר רעיונות, גם משוגעים.</p>
+        <form class="addrow" id="idea-f"><label class="sr-only" for="idea">רעיון</label><input class="field" id="idea" maxlength="40" placeholder="רעיון ואז Enter" ${c.left <= 0 ? 'disabled' : ''}>
+        <button class="btn" type="submit" ${c.left <= 0 ? 'disabled' : ''}>להוסיף</button></form>
+        <ul class="ideas" aria-live="polite">${c.ideas.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+        <p class="counter">${c.ideas.length} רעיונות${c.left <= 0 ? ' · נגמר הזמן!' : ''}</p>`;
+      ready = c.ideas.length > 0;
+    } else if (k === 'writing' || k === 'organize') {
+      const task = k === 'writing' ? 'המשפטים של הסיפור התבלבלו. סדר/י אותם בעזרת החצים.' : 'הצוות שלכם מקים דוכן ביריד בעוד שעה. סדר/י את המשימות: מה עושים קודם?';
+      body = `<p class="task">${task}</p><ol class="order">${c.order.map((t, i) => `<li class="${c.moved === t ? 'moved' : ''}"><span class="num">${i + 1}</span><span class="txt">${t}</span>
+        <span class="mv"><button type="button" data-up="${i}" ${i === 0 ? 'disabled' : ''} aria-label="להזיז למעלה: ${t}">${ic('up', 18)}</button>
+        <button type="button" data-down="${i}" ${i === c.order.length - 1 ? 'disabled' : ''} aria-label="להזיז למטה: ${t}">${ic('down', 18)}</button></span></li>`).join('')}</ol>
+        ${k === 'writing' ? `<label for="ending" style="display:block;font-weight:700;margin:16px 0 6px">משפט אחד שיסיים את הסיפור</label>
+          <input class="field" id="ending" maxlength="120" value="${esc(c.ending || '')}" placeholder="מה הם מצאו?">` : ''}`;
+      ready = k === 'organize' || (c.ending || '').trim().split(/\s+/).filter(Boolean).length >= 3;
+    } else {
+      const qs = k === 'super' ? [SUPER[topKey()]] : MCQ[k];
+      body = qs.map((q, qi) => `<p class="task" ${qi ? 'style="margin-top:20px"' : ''}>${q.q}</p><div class="opts" role="radiogroup" aria-label="שאלה ${qi + 1}">${q.o.map((t, i) =>
+        `<button type="button" class="opt" role="radio" aria-checked="${c.ans[qi] === i}" data-q="${qi}" data-a="${i}">${t}</button>`).join('')}</div>`).join('');
+      ready = Object.keys(c.ans).length === qs.length;
+    }
+    const title = k === 'super' ? 'אתגר קשה יותר' : STR[k].game;
+    V().innerHTML = `<section class="card">${head(k, title)}${body}${k === 'super' ? '' : enjoyHtml()}${foot(ready || (k === 'super' && ready))}</section>`;
+    if (k === 'super' && ready) $('finish').disabled = false;
+    wirePlay();
+  }
+  function wirePlay() {
+    const k = state.cur, c = state.c, rer = sel => { renderPlay(); sel && V().querySelector(sel)?.focus(); };
+    $('back').onclick = () => { clearInterval(timerH); show('hub'); };
+    $('finish').onclick = finishChallenge;
+    V().querySelectorAll('[data-enj]').forEach(b => b.onclick = () => { state.enjoy = +b.dataset.enj; rer(`[data-enj="${state.enjoy}"]`); });
+    V().querySelectorAll('[data-clue]').forEach(b => b.onclick = () => {
+      if (c.checked) return; const i = +b.dataset.clue;
+      if (c.picks.has(i)) c.picks.delete(i); else if (c.picks.size < 3) c.picks.add(i); else announce('אפשר לבחור עד 3 רמזים');
+      rer(`[data-clue="${i}"]`);
+    });
+    $('check')?.addEventListener('click', () => { c.checked = true; rer('[data-concl="0"]'); announce('הרמזים נבדקו. מה המסקנה?'); });
+    V().querySelectorAll('[data-concl]').forEach(b => b.onclick = () => { c.concl = +b.dataset.concl; rer(`[data-concl="${c.concl}"]`); });
+    V().querySelectorAll('[data-q]').forEach(b => b.onclick = () => { c.ans[b.dataset.q] = +b.dataset.a; rer(`[data-q="${b.dataset.q}"][data-a="${b.dataset.a}"]`); });
+    const mv = (i, d) => { const o = c.order; [o[i], o[i + d]] = [o[i + d], o[i]]; c.moved = o[i + d]; announce(`"${o[i + d]}" עבר למקום ${i + d + 1}`);
+      renderPlay(); const btn = V().querySelector(`[data-${d < 0 ? 'up' : 'down'}="${i + d}"]`) || V().querySelector(`[data-${d < 0 ? 'down' : 'up'}="${i + d}"]`); btn?.focus(); };
+    V().querySelectorAll('[data-up]').forEach(b => b.onclick = () => mv(+b.dataset.up, -1));
+    V().querySelectorAll('[data-down]').forEach(b => b.onclick = () => mv(+b.dataset.down, 1));
+    const end = $('ending'); if (end) end.oninput = () => { c.ending = end.value; const ok = c.ending.trim().split(/\s+/).filter(Boolean).length >= 3; $('finish').disabled = !(ok && state.enjoy != null); };
+    const f = $('idea-f');
+    if (f) {
+      f.onsubmit = e => { e.preventDefault(); const v = $('idea').value.trim(); if (!v || c.left <= 0) return; c.ideas.push(v); rer('#idea'); };
+      if (c.left > 0) timerH = setInterval(() => {
+        c.left--; const t = $('timer'); if (t) t.textContent = `0:${String(Math.max(0, c.left)).padStart(2, '0')}`;
+        if (c.left <= 0) { clearInterval(timerH); renderPlay(); announce('נגמר הזמן'); }
+      }, 1000);
+      const t = $('timer'); if (t) t.textContent = `${Math.floor(c.left / 60)}:${String(Math.max(0, c.left) % 60).padStart(2, '0')}`;
+    }
+  }
+  function finishChallenge() {
+    clearInterval(timerH);
+    const k = state.cur, c = state.c; let s = 0;
+    if (k === 'research') { const good = [...c.picks].filter(i => RESEARCH.clues[i][1]).length, bad = c.picks.size - good; s = good * 20 - bad * 5 + (c.concl === RESEARCH.right ? 40 : 10); }
+    else if (k === 'creative') { const orig = c.ideas.filter(t => !COMMON.some(w => t.includes(w))).length; s = Math.min(100, c.ideas.length * 12 + orig * 6); }
+    else if (k === 'writing' || k === 'organize') { const right = k === 'writing' ? WRITING.right : ORGANIZE.right; const pos = c.order.filter((t, i) => t === right[i]).length;
+      s = Math.round(100 * pos / right.length * (k === 'writing' ? .7 : 1)) + (k === 'writing' && c.ending ? 30 : 0); }
+    else { const qs = k === 'super' ? [SUPER[topKey()]] : MCQ[k]; s = Math.round(100 * qs.filter((q, i) => c.ans[i] === q.r).length / qs.length); }
+    s = Math.max(5, Math.min(100, s));
+    if (k === 'super') { state.supTried = true; state.sup = s >= 100 ? topKey() : null; }
+    else state.scores[k] = Math.min(100, Math.round(s * .85 + [0, 8, 15][state.enjoy]));  // גם הנאה היא סימן לחוזקה
+    show('after', 'af-h');
+  }
+  function renderAfter() {
+    const k = state.cur, ks = keys(), left = ks.filter(x => state.scores[x] == null).length;
+    if (k === 'super') {
+      const t = topKey();
+      V().innerHTML = `<section class="card after"><span class="orb" style="background:var(--yellow)" aria-hidden="true">${ic('star', 34)}</span>
+        <h1 class="big" id="af-h" tabindex="-1">${state.sup ? `יש לך כוח־על: ${STR[t].name}!` : `${STR[t].name} היא החוזקה המובילה שלך`}</h1>
+        <p class="muted">${state.sup ? 'עברת את האתגר הקשה. בצוות, זה המקום שבו את/ה יכול/ה ללמד אחרים.' : 'האתגר הקשה עוד לא הצליח, וזה בסדר. ננסה שוב אחרי הפרויקט הבא.'}</p>
+        <button class="btn" type="button" id="cont">לראות את הפרופיל שלי</button></section>`;
+      $('cont').onclick = () => show('profile');
+      return;
+    }
+    const msgs = { research: 'בדקת לפני שהחלטת. ככה חוקרים.', creative: `${state.c.ideas.length} רעיונות בדקה אחת!`, writing: 'סידרת סיפור ונתת לו סוף משלך.', organize: 'תכננת את הסדר לפני שמתחילים.',
+      systems: 'חשבת גם על מה שקורה אחר כך.', logic: 'חיפשת את החור בטיעון.', lead: 'חשבת איך לקדם את כל הצוות.' };
+    V().innerHTML = `<section class="card after">${orb(k, ';width:72px;height:72px;border-radius:22px')}
+      <h1 class="big" id="af-h" tabindex="-1">${msgs[k]}</h1>
+      <p class="muted">${left ? `נשארו עוד ${left} אתגרים.` : 'סיימת את כל האתגרים! עכשיו אפשר לנסות את מבחן כוח־העל.'}</p>
+      <button class="btn" type="button" id="cont">${left ? 'לאתגר הבא' : 'למבחן כוח־על'} ${ic('next')}</button></section>`;
+    $('cont').onclick = () => show('hub');
+  }
+  function topKey() { return keys().filter(k => state.scores[k] != null).sort((a, b) => state.scores[b] - state.scores[a])[0]; }
+  function renderProfile() {
+    const ks = keys().filter(k => state.scores[k] != null).sort((a, b) => state.scores[b] - state.scores[a]);
+    const top = ks[0], grow = ks.slice(-2).reverse();
+    V().innerHTML = `<section class="profile" aria-labelledby="pr-h">
+      <div class="card p-head"><span class="av" style="background:${STR[top].color}" aria-hidden="true">יו</span>
+        <div style="flex:1"><h1 class="big" id="pr-h" tabindex="-1">הפרופיל של יוני</h1>
+          <span class="private">${ic('lock')}רק את/ה והמורה רואים את הפרופיל</span></div></div>
+      ${state.sup ? `<div class="superpower"><span class="orb" style="background:${STR[state.sup].color}" aria-hidden="true">${ic(state.sup, 30)}</span>
+        <div><div class="k">כוח־על</div><b>${STR[state.sup].name}</b><span>${STR[state.sup].team}. זה המקום שבו את/ה יכול/ה ללמד אחרים בצוות.</span></div></div>` : ''}
+      <div class="card"><h2 style="font-size:18px;margin-bottom:14px">החוזקות שלך</h2>
+        <ul class="bars">${ks.map(k => `<li>${orb(k)}<span class="nm">${STR[k].name}${STR[k].gifted ? '<small>מחוננים</small>' : ''}</span>
+          <span class="bar" role="img" aria-label="${STR[k].name}: ${state.scores[k]} מתוך 100"><i data-w="${state.scores[k]}" style="width:0;background:${STR[k].color}"></i></span></li>`).join('')}</ul></div>
+      <div class="two">
+        <div class="card"><h2 style="font-size:18px;margin-bottom:10px">איך זה עוזר לצוות</h2>
+          <p>${STR[top].team}.</p>
+          ${STR[top].role ? `<p class="muted" style="margin-top:8px;font-size:15px">תפקיד שיכול להתאים לך: <b style="color:var(--fg)">${STR[top].role}</b>. המורה מחליט/ה על התפקידים יחד עם הצוות.</p>` : ''}</div>
+        <div class="card"><h2 style="font-size:18px;margin-bottom:10px">אזורי צמיחה</h2>
+          ${grow.map(k => `<div class="zone">${ic('sprout')}<span><b>${STR[k].name}</b><br><span class="muted" style="font-size:14px">לא חולשה. מקום שבו שותף/ה עם חוזקה אחרת יכול/ה לעזור לך לגדול.</span></span></div>`).join('')}</div>
+      </div>
+      <div class="card"><h2 style="font-size:18px;margin-bottom:14px">הפרופיל מתעדכן לאורך השנה</h2>
+        <ol class="timeline"><li class="on">אבחון</li><li>פרויקט 1</li><li>פרויקט 2</li><li>פרויקט 3</li><li>סוף שנה</li></ol>
+        <p class="muted" style="font-size:14px;margin-top:12px">אחרי כל פרויקט, המשובים מהצוות, התפקידים והאתגר שבחרת מעדכנים את הפרופיל.</p></div>
+      <div style="display:flex;justify-content:center"><a class="btn" href="student.html#home">לבית שלי</a></div>
+    </section>`;
+    requestAnimationFrame(() => requestAnimationFrame(() => V().querySelectorAll('.bars .bar i').forEach(i => i.style.width = i.dataset.w + '%')));
+  }
+
+  // ---------- הדגמה ----------
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+    state.mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-checked', x === b));
+    state.supTried = false; state.sup = null; if (state.view === 'profile' || state.view === 'play' || state.view === 'after') state.view = 'hub'; render();
+  });
+  $('demo-profile').onclick = () => {
+    Object.assign(state.scores, { organize: 84, research: 72, creative: 58, writing: 41 });
+    if (state.mode === 'gifted') Object.assign(state.scores, { systems: 66, logic: 70, lead: 45 });
+    state.sup = 'organize'; state.supTried = true; show('profile');
+  };
+  render();
+</script>
+</body>
+</html>

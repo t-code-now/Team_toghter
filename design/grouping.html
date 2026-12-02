@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>צוות+ – שיבוץ קבוצות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --primary: #2563EB; --primary-press: #1D4ED8; --primary-soft: #DBEAFE;
+    --yellow: #F59E0B; --yellow-soft: #FEF3C7; --yellow-ink: #92400E;
+    --violet-soft: #EDE9FE; --violet-ink: #5B21B6;
+    --bg: #EFF6FF; --card: #FFFFFF; --fg: #0F172A; --muted: #475569; --line: #E2E8F0;
+    --ok: #059669; --ok-soft: #D1FAE5; --ok-ink: #065F46; --bad: #B91C1C; --bad-soft: #FEE2E2; --warn: #B45309; --warn-soft: #FFEDD5;
+    --s-research: #2563EB; --s-creative: #DB2777; --s-writing: #7C3AED; --s-organize: #059669;
+    --shadow-card: 0 1px 2px rgba(15,23,42,.06), 0 8px 20px -8px rgba(37,99,235,.25);
+    --head: "Fredoka", "Rubik", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--fg); font-family: "Rubik", system-ui, sans-serif; font-size: 16px; line-height: 1.5; }
+  h1, h2, h3, p { margin: 0; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+  [tabindex="-1"]:focus { outline: none; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .muted { color: var(--muted); }
+  .card { background: var(--card); border-radius: 20px; box-shadow: var(--shadow-card); padding: 20px; min-width: 0; }
+  svg.i { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  .btn { min-height: 44px; padding: 0 18px; border: 0; border-radius: 14px; cursor: pointer; font: inherit; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--primary); color: #fff;
+    box-shadow: 0 4px 0 var(--primary-press); transition: transform .18s ease-out, box-shadow .18s ease-out; white-space: nowrap; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--primary-press); }
+  .btn.alt { background: #fff; color: var(--primary-press); box-shadow: 0 4px 0 var(--primary-soft), inset 0 0 0 2px var(--primary-soft); }
+  .btn.sm { min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: 10px; box-shadow: 0 3px 0 var(--primary-press); }
+  .btn-ghost { background: transparent; border: 0; color: var(--primary-press); font: inherit; font-size: 14px; font-weight: 500; min-height: 36px; padding: 0 10px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-ghost:hover { background: var(--primary-soft); }
+
+  .demo { background: var(--fg); color: #fff; font-size: 14px; padding: 8px 16px; display: flex; align-items: center; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .demo [role=radiogroup] { display: inline-flex; background: #1E293B; border-radius: 10px; padding: 3px; }
+  .demo button { background: transparent; color: #CBD5E1; border: 0; font: inherit; padding: 6px 12px; border-radius: 8px; cursor: pointer; min-height: 36px; }
+  .demo button[aria-checked=true] { background: #fff; color: var(--fg); font-weight: 700; }
+
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 16px; }
+  .crumb { font-size: 14px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .crumb a { color: var(--primary-press); text-decoration: none; font-weight: 500; }
+  .crumb a:hover { text-decoration: underline; }
+  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .top h1 { font-family: var(--head); font-weight: 600; font-size: 28px; }
+  .controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .seg-wrap { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+  .seg { display: inline-flex; background: #fff; border-radius: 12px; padding: 3px; box-shadow: var(--shadow-card); }
+  .seg button { border: 0; background: transparent; font: inherit; font-size: 14px; padding: 0 12px; min-height: 38px; border-radius: 9px; cursor: pointer; color: var(--muted); }
+  .seg button[aria-checked=true] { background: var(--primary); color: #fff; font-weight: 700; }
+
+  /* ---- סיכום ---- */
+  .summary { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .sum { display: flex; gap: 12px; align-items: center; }
+  .sum .ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--ok-soft); color: var(--ok); }
+  .sum.warn .ic { background: var(--warn-soft); color: var(--warn); }
+  .sum b { font-family: var(--head); font-size: 22px; display: block; line-height: 1.2; }
+  .sum span { font-size: 14px; color: var(--muted); }
+  details.how { font-size: 15px; }
+  details.how summary { cursor: pointer; font-weight: 700; color: var(--primary-press); min-height: 32px; }
+  details.how ol { margin: 8px 0 0; padding-inline-start: 20px; display: grid; gap: 4px; }
+
+  /* ---- מצב בחירה ---- */
+  .pickbar { position: sticky; top: 8px; z-index: 3; background: var(--fg); color: #fff; border-radius: 14px; padding: 10px 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; box-shadow: 0 8px 24px -8px rgba(15,23,42,.5); }
+  .pickbar .btn-ghost { color: #fff; }
+  .pickbar .btn-ghost:hover { background: rgba(255,255,255,.12); }
+
+  /* ---- קבוצות ---- */
+  .groups { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); align-items: start; }
+  .group { display: grid; gap: 12px; position: relative; overflow: hidden; }
+  .group::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 6px; background: var(--gc); }
+  .group.locked { box-shadow: var(--shadow-card), inset 0 0 0 2px #CBD5E1; }
+  .group .gh { display: flex; align-items: center; gap: 8px; }
+  .group .gh h2 { font-family: var(--head); font-weight: 600; font-size: 20px; }
+  .group .gh .lock { margin-inline-start: auto; }
+  .cover { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cover span { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 8px; display: inline-flex; gap: 4px; align-items: center; }
+  .cover .miss { background: #fff; color: var(--bad); box-shadow: inset 0 0 0 1.5px var(--bad); border: 0; }
+  .cover svg { width: 12px; height: 12px; stroke-width: 3; }
+  .members { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .member { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; background: #F8FAFC; border-radius: 12px; padding: 8px 10px; font: inherit; text-align: right; cursor: pointer; min-height: 52px; transition: background .15s, box-shadow .15s; }
+  .member:hover { background: #F1F5F9; }
+  .member[aria-pressed=true] { background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); }
+  .member.target { outline: 2px dashed var(--primary); outline-offset: -2px; }
+  .member:disabled { cursor: default; opacity: .7; }
+  .av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 13px; flex: none; }
+  .member .nm { display: block; font-weight: 700; line-height: 1.2; }
+  .member .rl { font-size: 13px; color: var(--muted); }
+  .member .tags { margin-inline-start: auto; display: flex; gap: 4px; align-items: flex-end; flex-direction: column; }
+  .pill { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+  .pill.lead { background: var(--violet-soft); color: var(--violet-ink); }
+  .pill.ch { background: var(--primary-soft); color: var(--primary-press); }
+  .pill.rep { background: var(--warn-soft); color: #7C2D12; }
+  .notes { display: grid; gap: 6px; font-size: 13px; }
+  .note { display: flex; gap: 6px; align-items: flex-start; border-radius: 10px; padding: 6px 8px; }
+  .note svg { width: 16px; height: 16px; margin-top: 1px; }
+  .note.good { background: var(--ok-soft); color: var(--ok-ink); }
+  .note.warn { background: var(--warn-soft); color: #7C2D12; }
+  .moveto { justify-self: start; }
+
+  /* ---- אישור ---- */
+  .sent { text-align: center; display: grid; gap: 10px; justify-items: center; padding: 32px 20px; }
+  .sent .ok { width: 64px; height: 64px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); display: grid; place-items: center; }
+  .sent h2 { font-family: var(--head); font-weight: 600; font-size: 26px; }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="demo" aria-label="מצב הדגמה">
+  <span id="demo-lbl">הדגמה – מצב כיתה:</span>
+  <div role="radiogroup" aria-labelledby="demo-lbl">
+    <button type="button" role="radio" aria-checked="true" data-mode="regular">רגיל</button>
+    <button type="button" role="radio" aria-checked="false" data-mode="gifted">מחוננים</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <nav class="crumb" aria-label="מיקום"><a href="teacher.html">מרכז הבקרה</a><span aria-hidden="true">/</span><span>שיבוץ לפרויקט הבא</span></nav>
+  <div class="top">
+    <div><h1 tabindex="-1" id="title">שיבוץ קבוצות לפרויקט הבא</h1>
+      <p class="muted">ו׳2 · 16 תלמידים · ההצעה מוכנה, אפשר לשנות לפני שמאשרים</p></div>
+    <div class="controls" id="controls">
+      <div class="seg-wrap"><span id="size-lbl">קבוצות</span>
+        <div class="seg" role="radiogroup" aria-labelledby="size-lbl">
+          <button type="button" role="radio" aria-checked="true" data-k="4">4 קבוצות של 4</button>
+          <button type="button" role="radio" aria-checked="false" data-k="5">5 קבוצות של 3–4</button>
+        </div></div>
+      <button class="btn alt" type="button" id="reshuffle">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>הצעה אחרת</button>
+      <button class="btn" type="button" id="approve">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>לאשר ולשלוח לתלמידים</button>
+    </div>
+  </div>
+
+  <div id="editor">
+    <section class="summary" aria-label="איכות השיבוץ" id="summary"></section>
+    <details class="how card" style="margin-top:16px;padding:12px 20px">
+      <summary>איך ההצעה נבנתה?</summary>
+      <ol id="how"></ol>
+    </details>
+    <div class="pickbar" id="pickbar" hidden role="status" style="margin-top:16px"></div>
+    <div class="groups" id="groups" style="margin-top:16px"></div>
+    <p class="sr-only" aria-live="polite" id="announce"></p>
+  </div>
+
+  <section class="card sent" id="sent" hidden aria-labelledby="sent-h">
+    <div class="ok" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" style="width:32px;height:32px"><path d="M20 6 9 17l-5-5"/></svg></div>
+    <h2 id="sent-h" tabindex="-1">השיבוץ נשלח!</h2>
+    <p class="muted" id="sent-txt"></p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      <a class="btn" href="teacher.html">חזרה למרכז הבקרה</a>
+      <button class="btn alt" type="button" id="unsend">לחזור לעריכה</button>
+    </div>
+  </section>
+</div>
+
+<script>
+  // ---------- נתונים ----------
+  const STR = { research: ['חקר', 'var(--s-research)', '#DBEAFE', '#1E40AF', 'חוקר'], writing: ['כתיבה', 'var(--s-writing)', '#EDE9FE', '#5B21B6', 'עורך'],
+                creative: ['יצירתיות', 'var(--s-creative)', '#FCE7F3', '#9D174D', 'מעצב-פרזנטור'], organize: ['ארגון', 'var(--s-organize)', '#D1FAE5', '#065F46', 'מנהל משימות'] };
+  const SK = Object.keys(STR);
+  // חוזקה ראשית, משנית, ונטייה להוביל (לשימוש במצב מחוננים)
+  const STUDENTS = [
+    ['יוני','organize','research',1], ['נועה','creative','writing',0], ['איתי','research','organize',0], ['מאיה','writing','organize',1],
+    ['שירה','research','writing',1], ['עומר','writing','creative',0], ['תמר','organize','creative',0], ['דניאל','creative','research',0],
+    ['אריאל','research','creative',1], ['ליה','writing','research',0], ['רועי','organize','writing',0], ['הדר','creative','organize',0],
+    ['אלון','research','organize',0], ['יעל','writing','creative',0], ['נדב','organize','research',0], ['רוני','creative','writing',0],
+  ].map(([n, p, s, lead]) => ({ n, p, s, lead: !!lead }));
+  const S = Object.fromEntries(STUDENTS.map(x => [x.n, x]));
+  const EDGES = [['יוני','נועה',3],['יוני','איתי',1],['יוני','מאיה',2],['נועה','מאיה',2],['נועה','שירה',1],['איתי','רועי',1],
+    ['שירה','עומר',2],['שירה','תמר',2],['עומר','תמר',1],['תמר','ליה',1],['אריאל','ליה',3],['אריאל','רועי',2],['ליה','הדר',2],
+    ['רועי','הדר',2],['הדר','יעל',1],['אריאל','מאיה',1],['אלון','יעל',2],['אלון','נדב',1],['יעל','רוני',2],['נדב','רוני',1],['עומר','נדב',1]];
+  // האתגרים שהתלמידים בחרו בסוף הפרויקט הקודם (שלב 6 במחזור)
+  const CHAL = { 'יוני': ['role', 'writing'], 'מאיה': ['role', 'research'], 'דניאל': ['partner'], 'אריאל': ['partner'], 'שירה': ['skill'], 'נועה': ['skill'], 'רועי': ['partner'] };
+  const CHAL_NAME = { role: 'תפקיד חדש', partner: 'שותף חדש', skill: 'מיומנות' };
+  const W = {}; EDGES.forEach(([a, b, w]) => { W[a + '|' + b] = w; W[b + '|' + a] = w; });
+  const past = (a, b) => W[a + '|' + b] || 0;
+  const isolated = n => !EDGES.some(e => e[0] === n || e[1] === n);
+  const GC = ['#2563EB', '#DB2777', '#7C3AED', '#059669', '#EA580C'];
+  const $ = id => document.getElementById(id);
+  const ini = n => n.slice(0, 2);
+
+  const state = { mode: 'regular', k: 4, seed: 7, groups: [], locked: new Set(), pick: null, sent: false };
+
+  // ---------- ניקוד ----------
+  function pairs(g) { const r = []; for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) r.push([g[i], g[j]]); return r; }
+  function groupStats(g) {
+    const prim = new Set(g.map(n => S[n].p)), any = new Set(g.flatMap(n => [S[n].p, S[n].s]));
+    const ps = pairs(g), repeats = ps.filter(([a, b]) => past(a, b) > 0).map(([a, b]) => [a, b, past(a, b)]);
+    const leads = g.filter(n => S[n].lead);
+    return { covered: SK.filter(k => prim.has(k)), backup: SK.filter(k => !prim.has(k) && any.has(k)), missing: SK.filter(k => !any.has(k)),
+             newPairs: ps.length - repeats.length, totalPairs: ps.length, repeats, leads };
+  }
+  function score(groups) {
+    let sc = 0;
+    groups.forEach(g => {
+      const st = groupStats(g);
+      sc += st.covered.length * 10 + st.backup.length * 4 - st.missing.length * 12;
+      sc += st.newPairs * 2 - st.repeats.reduce((a, r) => a + r[2] * 3, 0);
+      if (state.mode === 'gifted' && st.leads.length > 1) sc -= 15 * (st.leads.length - 1);
+      g.forEach(n => { if (isolated(n) && g.some(m => m !== n && S[m].p !== S[n].p && !S[m].lead)) sc += 3; });
+      // אתגר "שותף חדש": בונוס על כל שותף/ה שעוד לא עבד/ה איתו/ה
+      g.forEach(n => { if (CHAL[n]?.[0] === 'partner') sc += 2 * g.filter(m => m !== n && !past(n, m)).length; });
+    });
+    return sc;
+  }
+  // ---------- יצירת הצעה ----------
+  function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+  function sizes(k) { const n = STUDENTS.length, base = Math.floor(n / k), r = n % k; return Array.from({ length: k }, (_, i) => base + (i < r ? 1 : 0)); }
+  function propose() {
+    const rand = rng(state.seed);
+    const keep = state.groups.filter((g, i) => state.locked.has(i) && i < state.k);
+    const fixed = new Set(keep.flat());
+    const free = STUDENTS.map(s => s.n).filter(n => !fixed.has(n));
+    const sz = sizes(state.k).slice(keep.length);
+    const build = arr => { const out = [], a = [...arr]; sz.forEach(s => out.push(a.splice(0, s))); return out; };
+    let best = null, bestSc = -1e9;
+    for (let it = 0; it < 300; it++) {
+      const a = [...free]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+      let gs = build(a), sc = score([...keep, ...gs]);
+      for (let t = 0; t < 120; t++) { // שיפור מקומי בהחלפות
+        const x = Math.floor(rand() * gs.length), y = Math.floor(rand() * gs.length); if (x === y) continue;
+        const i = Math.floor(rand() * gs[x].length), j = Math.floor(rand() * gs[y].length);
+        [gs[x][i], gs[y][j]] = [gs[y][j], gs[x][i]];
+        const ns = score([...keep, ...gs]); if (ns >= sc) sc = ns; else [gs[x][i], gs[y][j]] = [gs[y][j], gs[x][i]];
+      }
+      if (sc > bestSc) { bestSc = sc; best = gs; }
+    }
+    // שומרים קבוצות נעולות במקומן
+    const result = []; let bi = 0;
+    for (let i = 0; i < state.k; i++) result.push(state.locked.has(i) && state.groups[i] ? state.groups[i] : best[bi++]);
+    state.groups = result.map(g => sortMembers(g));
+  }
+  function sortMembers(g) { return [...g].sort((a, b) => SK.indexOf(S[a].p) - SK.indexOf(S[b].p)); }
+  // תפקיד מוצע: לפי חוזקה ראשית; אם תפוס – לפי המשנית; אחרת תפקיד נוסף
+  function roles(g) {
+    const taken = {}, out = {};
+    // קודם מי שבחר/ה אתגר "תפקיד חדש" מקבל/ת את התפקיד שבחר/ה
+    g.forEach(n => { const c = CHAL[n]; if (c?.[0] === 'role' && !taken[c[1]]) { taken[c[1]] = n; out[n] = STR[c[1]][4]; } });
+    g.forEach(n => { if (!out[n] && !taken[S[n].p]) { taken[S[n].p] = n; out[n] = STR[S[n].p][4]; } });
+    g.forEach(n => { if (out[n]) return; if (!taken[S[n].s]) { taken[S[n].s] = n; out[n] = STR[S[n].s][4]; } else out[n] = STR[S[n].p][4] + ' שני'; });
+    return out;
+  }
+
+  // ---------- תצוגה ----------
+  const ICON = { ok: '<path d="M20 6 9 17l-5-5"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>', warn: '<path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', unlock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',
+    users: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/>', star: '<path d="M12 2l3 7h7l-5.5 4.5 2 7.5-6.5-4.5L5.5 21l2-7.5L2 9h7z"/>',
+    grid: '<path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/>' };
+  const ic = (k, s = 16) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width:${s}px;height:${s}px">${ICON[k]}</svg>`;
+
+  function renderSummary() {
+    const st = state.groups.map(groupStats);
+    const full = st.filter(s => s.missing.length === 0 && s.covered.length >= 3).length;
+    const np = st.reduce((a, s) => a + s.newPairs, 0), tp = st.reduce((a, s) => a + s.totalPairs, 0);
+    const rep = st.reduce((a, s) => a + s.repeats.filter(r => r[2] >= 2).length, 0);
+    const iso = STUDENTS.filter(s => isolated(s.n)).map(s => s.n);
+    const leadBad = st.filter(s => s.leads.length > 1).length;
+    const items = [
+      [full === st.length, 'grid', `${full} / ${st.length}`, 'קבוצות שכל החוזקות מכוסות בהן'],
+      [np / tp >= .7, 'users', Math.round(100 * np / tp) + '%', 'זוגות שעוד לא עבדו יחד'],
+      [rep === 0, 'warn', rep ? `${rep}` : 'אין', 'קליקות (זוג שעבד יחד 2+ פעמים)'],
+    ];
+    if (state.mode === 'gifted') items.push([leadBad === 0, 'star', leadBad ? `${leadBad} קבוצות` : 'מפוזרים', 'מובילים: אחד לכל היותר בקבוצה']);
+    else items.push([true, 'star', iso.join(', '), 'מחוץ למפה, משובץ/ת עם שותפים חדשים']);
+    $('summary').innerHTML = items.map(([ok, i, v, t]) => `<div class="card sum ${ok ? '' : 'warn'}"><div class="ic">${ic(ok ? i : 'warn', 22)}</div><div><b>${v}</b><span>${t}</span></div></div>`).join('');
+    $('how').innerHTML = ['<b>חוזקות משלימות:</b> בכל קבוצה מנסים שיהיו חקר, כתיבה, יצירתיות וארגון.',
+      '<b>שבירת קליקות:</b> זוגות שכבר עבדו יחד הרבה מקבלים "קנס".',
+      '<b>עדיפות למי שעוד לא עבד עם אחרים:</b> מי שמחוץ למפת הכוכבים משובץ/ת עם שותפים מחוזקה אחרת.',
+      ...(state.mode === 'gifted' ? ['<b>פיזור מובילים (מצב מחוננים):</b> לא יותר מתלמיד/ה אחד/ת עם נטייה להוביל בכל קבוצה.'] : []),
+      '<b>אתגרים אישיים:</b> מי שבחר/ה "תפקיד חדש" מקבל/ת את התפקיד שבחר/ה, ומי שבחר/ה "שותף חדש" משובץ/ת עם כמה שיותר שותפים חדשים.',
+      'קבוצה נעולה לא משתנה כשמבקשים הצעה אחרת.'].map(t => `<li>${t}</li>`).join('');
+  }
+  function renderGroups() {
+    $('groups').innerHTML = state.groups.map((g, gi) => {
+      const st = groupStats(g), rl = roles(g), locked = state.locked.has(gi), pickIn = state.pick && state.pick.g === gi;
+      const cover = SK.map(k => st.missing.includes(k)
+        ? `<span class="miss">${ic('x', 12)}${STR[k][0]}</span>`
+        : `<span style="background:${STR[k][2]};color:${STR[k][3]}">${ic('ok', 12)}${STR[k][0]}${st.backup.includes(k) ? ' (משני)' : ''}</span>`).join('');
+      const notes = [];
+      if (st.repeats.length) st.repeats.sort((a, b) => b[2] - a[2]).slice(0, 2).forEach(([a, b, w]) => notes.push(['warn', `${a} ו${b} כבר עבדו יחד ${w === 1 ? 'פעם אחת' : w + ' פעמים'}`]));
+      else notes.push(['good', 'כל הזוגות בקבוצה חדשים']);
+      if (st.missing.length) notes.push(['warn', `חסרה חוזקה: ${st.missing.map(k => STR[k][0]).join(', ')}`]);
+      if (state.mode === 'gifted' && st.leads.length > 1) notes.push(['warn', `${st.leads.length} מובילים באותה קבוצה: ${st.leads.join(', ')}`]);
+      g.filter(isolated).forEach(n => notes.push(['good', `${n} נכנס/ת למפה: ${g.length - 1} שותפים חדשים`]));
+      const members = g.map(n => {
+        const s = S[n], sel = state.pick && state.pick.n === n, target = state.pick && !pickIn && !locked;
+        const rep = g.filter(m => m !== n && past(n, m) >= 2);
+        return `<li><button type="button" class="member ${target ? 'target' : ''}" data-n="${n}" data-g="${gi}" aria-pressed="${!!sel}" ${locked ? 'disabled' : ''}
+          aria-label="${n}, ${STR[s.p][0]}, תפקיד מוצע ${rl[n]}${target ? '. לחיצה תחליף עם ' + state.pick.n : ''}">
+          <span class="av" style="background:${STR[s.p][1]}" aria-hidden="true">${ini(n)}</span>
+          <span><span class="nm">${n}</span><span class="rl">${rl[n]} · ${STR[s.p][0]}</span></span>
+          <span class="tags">${CHAL[n] ? `<span class="pill ch" title="האתגר שנבחר">אתגר: ${CHAL_NAME[CHAL[n][0]]}</span>` : ''}${state.mode === 'gifted' && s.lead ? '<span class="pill lead">מוביל/ה</span>' : ''}${rep.length ? `<span class="pill rep">שוב עם ${rep.join(', ')}</span>` : ''}</span>
+        </button></li>`;
+      }).join('');
+      const canMove = state.pick && !pickIn && !locked && g.length < 5 && state.groups[state.pick.g].length > 3;
+      return `<section class="card group ${locked ? 'locked' : ''}" style="--gc:${GC[gi]}" aria-labelledby="g${gi}-h">
+        <div class="gh"><h2 id="g${gi}-h">קבוצה ${gi + 1}</h2><span class="muted" style="font-size:14px">${g.length} תלמידים</span>
+          <button class="btn-ghost lock" type="button" data-lock="${gi}" aria-pressed="${locked}">${ic(locked ? 'lock' : 'unlock')}${locked ? 'נעולה' : 'לנעול'}</button></div>
+        <div class="cover" aria-label="כיסוי חוזקות">${cover}</div>
+        <ul class="members">${members}</ul>
+        <div class="notes">${notes.map(([c, t]) => `<div class="note ${c}">${ic(c === 'good' ? 'ok' : 'warn')}<span>${t}</span></div>`).join('')}</div>
+        ${canMove ? `<button class="btn sm moveto" type="button" data-moveto="${gi}">להעביר את ${state.pick.n} לכאן</button>` : ''}
+      </section>`;
+    }).join('');
+    const pb = $('pickbar');
+    if (state.pick) {
+      pb.hidden = false;
+      pb.innerHTML = `<span><b>${state.pick.n}</b> נבחר/ה. לחיצה על תלמיד/ה בקבוצה אחרת תחליף ביניהם, או "להעביר לכאן".</span>
+        <button class="btn-ghost" type="button" id="pick-cancel">ביטול (Esc)</button>`;
+      $('pick-cancel').onclick = cancelPick;
+    } else pb.hidden = true;
+    wire();
+  }
+  function render() { renderSummary(); renderGroups(); }
+  function announce(t) { $('announce').textContent = t; }
+  function focusMember(n) { document.querySelector(`.member[data-n="${n}"]`)?.focus(); }
+  function cancelPick() { const n = state.pick?.n; state.pick = null; render(); if (n) focusMember(n); }
+
+  function wire() {
+    document.querySelectorAll('.member').forEach(b => b.onclick = () => {
+      const n = b.dataset.n, g = +b.dataset.g;
+      if (!state.pick) { state.pick = { n, g }; render(); focusMember(n); announce(`${n} נבחר/ה`); return; }
+      if (state.pick.n === n) { cancelPick(); return; }
+      if (state.pick.g === g) { state.pick = { n, g }; render(); focusMember(n); return; }
+      const A = state.groups[state.pick.g], B = state.groups[g], a = state.pick.n;
+      A[A.indexOf(a)] = n; B[B.indexOf(n)] = a;
+      state.groups[state.pick.g] = sortMembers(A); state.groups[g] = sortMembers(B);
+      state.pick = null; render(); focusMember(a); announce(`${a} ו${n} הוחלפו`);
+    });
+    document.querySelectorAll('[data-moveto]').forEach(b => b.onclick = () => {
+      const to = +b.dataset.moveto, a = state.pick.n, from = state.pick.g;
+      state.groups[from] = state.groups[from].filter(x => x !== a);
+      state.groups[to] = sortMembers([...state.groups[to], a]);
+      state.pick = null; render(); focusMember(a); announce(`${a} עבר/ה לקבוצה ${to + 1}`);
+    });
+    document.querySelectorAll('[data-lock]').forEach(b => b.onclick = () => {
+      const i = +b.dataset.lock; state.locked.has(i) ? state.locked.delete(i) : state.locked.add(i);
+      state.pick = null; render(); document.querySelector(`[data-lock="${i}"]`).focus();
+    });
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.pick) cancelPick(); });
+
+  $('reshuffle').onclick = () => { state.seed = state.seed * 31 % 2147483647 + 11; state.pick = null; propose(); render(); announce('הצעה חדשה מוכנה'); };
+  document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+    state.k = +b.dataset.k; state.locked.clear(); state.groups = [];
+    document.querySelectorAll('[data-k]').forEach(x => x.setAttribute('aria-checked', x === b));
+    state.pick = null; propose(); render();
+  });
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+    state.mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-checked', x === b));
+    state.locked.clear(); state.pick = null; propose(); render();
+  });
+  $('approve').onclick = () => {
+    $('editor').hidden = true; $('controls').hidden = true; $('sent').hidden = false;
+    $('sent-txt').textContent = `${state.groups.length} קבוצות נשלחו. כל תלמיד/ה יראה את הקבוצה ואת התפקיד המוצע בכניסה הבאה.`;
+    $('sent-h').focus();
+  };
+  $('unsend').onclick = () => { $('editor').hidden = false; $('controls').hidden = false; $('sent').hidden = true; $('title').focus(); };
+
+  propose(); render();
+</script>
+</body>
+</html>

@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>צוות+ – השוואת סגנונות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #2563EB;
+    --on-primary: #FFFFFF;
+    --yellow: #F59E0B;
+    --fg: #0F172A;
+    --muted-fg: #475569;
+    --page: #F8FAFC;
+    /* צבעי 4 חוזקות הליבה */
+    --s-research: #2563EB;   /* חקר */
+    --s-creative: #DB2777;   /* יצירתיות */
+    --s-writing: #7C3AED;    /* כתיבה */
+    --s-organize: #059669;   /* ארגון */
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--fg);
+    font-family: "Rubik", system-ui, sans-serif; font-size: 16px; line-height: 1.5;
+  }
+  .page-head { max-width: 1280px; margin: 0 auto; padding: 32px 16px 8px; }
+  .page-head h1 { font-family: "Fredoka", sans-serif; font-size: 32px; margin: 0 0 4px; }
+  .page-head p { margin: 0; color: var(--muted-fg); }
+  .grid {
+    max-width: 1280px; margin: 0 auto; padding: 16px;
+    display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  }
+  .option-label { font-family: "Fredoka", sans-serif; font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+  .option-desc { color: var(--muted-fg); margin: 0 0 12px; font-size: 15px; }
+
+  /* ===== מבנה משותף למסך הבית ===== */
+  .screen { padding: 20px; display: flex; flex-direction: column; gap: 16px; min-height: 100%; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .hello { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 24px; margin: 0; }
+  .sub { margin: 0; color: var(--muted-fg); font-size: 14px; }
+  .avatar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+    font-family: "Fredoka", sans-serif; font-weight: 700; color: #fff; background: var(--s-research); flex: none; }
+  .card { padding: 16px; }
+  .card h3 { margin: 0 0 8px; font-size: 16px; font-weight: 700; }
+  .ring-row { display: flex; align-items: center; gap: 16px; }
+  .ring { width: 96px; height: 96px; flex: none; position: relative; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring .num { position: absolute; inset: 0; display: grid; place-items: center;
+    font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 28px; }
+  .level { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+  .levels { display: flex; gap: 4px; margin-top: 8px; }
+  .levels span { flex: 1; height: 6px; border-radius: 3px; background: #E2E8F0; }
+  .levels span.on { background: currentColor; }
+  .stages { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+  .stages li { flex: 1; text-align: center; font-size: 12px; color: var(--muted-fg); }
+  .stages .dot { display: grid; place-items: center; width: 28px; height: 28px; margin: 0 auto 4px;
+    border-radius: 50%; font-size: 13px; font-weight: 700; background: #E2E8F0; color: var(--muted-fg); }
+  .stages .done .dot { background: var(--s-organize); color: #fff; }
+  .stages .now .dot { background: var(--primary); color: #fff; box-shadow: 0 0 0 4px rgba(37,99,235,.2); }
+  .stages .now { color: var(--fg); font-weight: 700; }
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .vs .k { font-size: 13px; color: var(--muted-fg); }
+  .vs .v { font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 26px; }
+  .bar { height: 10px; border-radius: 5px; background: #E2E8F0; overflow: hidden; margin-top: 4px; }
+  .bar i { display: block; height: 100%; border-radius: 5px; }
+  .game { display: flex; align-items: center; gap: 12px; }
+  .game .icon { width: 48px; height: 48px; flex: none; display: grid; place-items: center; }
+  .game .txt { flex: 1; min-width: 0; }
+  .game .txt b { display: block; }
+  .btn { min-height: 44px; padding: 0 20px; border: 0; cursor: pointer; font: inherit; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 8px; transition: transform .2s ease-out, box-shadow .2s ease-out, background .2s; }
+  .btn:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+  .thanks { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { font-size: 13px; padding: 4px 10px; border-radius: 999px; }
+  svg.i { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ===== א. קליי מאופק ===== */
+  .soft { background: #EFF6FF; border-radius: 28px; }
+  .soft .card { background: #fff; border-radius: 20px;
+    box-shadow: 0 1px 2px rgba(15,23,42,.06), 0 8px 20px -8px rgba(37,99,235,.25); }
+  .soft .level { background: #DBEAFE; color: #1D4ED8; }
+  .soft .levels { color: var(--primary); }
+  .soft .game .icon { background: #FEF3C7; color: #B45309; border-radius: 14px; }
+  .soft .btn { background: var(--primary); color: var(--on-primary); border-radius: 14px;
+    box-shadow: 0 4px 0 #1D4ED8; }
+  .soft .btn:hover { transform: translateY(-1px); }
+  .soft .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #1D4ED8; }
+  .soft .chip { background: #FCE7F3; color: #9D174D; }
+
+  /* ===== ב. קליי משחקי מלא ===== */
+  .full { background: #FEF3C7; border-radius: 32px; border: 4px solid var(--fg); }
+  .full .card { background: #fff; border: 3px solid var(--fg); border-radius: 22px; box-shadow: 5px 5px 0 var(--fg); }
+  .full .card.hi { background: #DBEAFE; }
+  .full .hello { font-size: 28px; }
+  .full .avatar { border: 3px solid var(--fg); background: #EC4899; }
+  .full .level { background: var(--yellow); color: var(--fg); border: 2px solid var(--fg); }
+  .full .levels { color: #EC4899; }
+  .full .levels span { height: 10px; border: 2px solid var(--fg); }
+  .full .game .icon { background: #EC4899; color: #fff; border: 3px solid var(--fg); border-radius: 16px; }
+  .full .btn { background: var(--yellow); color: var(--fg); border: 3px solid var(--fg); border-radius: 16px;
+    box-shadow: 4px 4px 0 var(--fg); }
+  .full .btn:active { transform: translate(3px,3px); box-shadow: 1px 1px 0 var(--fg); }
+  .full .chip { background: #fff; border: 2px solid var(--fg); font-weight: 700; }
+  .full .stages .dot { border: 2px solid var(--fg); }
+
+  /* ===== ג. נקי ומינימלי ===== */
+  .min { background: #fff; border: 1px solid #E2E8F0; border-radius: 16px; }
+  .min .card { border: 1px solid #E2E8F0; border-radius: 12px; }
+  .min .hello { font-family: "Rubik", sans-serif; font-weight: 700; font-size: 22px; }
+  .min .avatar { background: #0F172A; font-family: "Rubik", sans-serif; }
+  .min .level { background: #F1F5F9; color: var(--fg); }
+  .min .levels { color: var(--fg); }
+  .min .levels span { height: 4px; }
+  .min .ring .num, .min .vs .v { font-family: "Rubik", sans-serif; }
+  .min .game .icon { background: #F1F5F9; color: var(--fg); border-radius: 10px; }
+  .min .btn { background: var(--fg); color: #fff; border-radius: 10px; }
+  .min .btn:hover { background: #334155; }
+  .min .chip { background: #F1F5F9; color: var(--fg); }
+  .min .stages .now .dot { background: var(--fg); box-shadow: none; }
+  .min .stages .done .dot { background: #94A3B8; }
+
+  .notes { max-width: 1280px; margin: 0 auto; padding: 8px 16px 40px; color: var(--muted-fg); font-size: 14px; }
+  @media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+</style>
+</head>
+<body>
+<header class="page-head">
+  <h1>צוות+: איזה סגנון?</h1>
+  <p>אותו מסך בית של תלמיד בשלושה סגנונות. התוכן זהה, רק המראה משתנה.</p>
+</header>
+
+<main class="grid">
+<!-- תבנית אחת, שלוש פעמים -->
+<template id="home">
+  <div class="screen">
+    <div class="topbar">
+      <div>
+        <p class="hello">היי יוני!</p>
+        <p class="sub">ו׳2 · פרויקט "עיר של מחר"</p>
+      </div>
+      <div class="avatar" aria-hidden="true">יו</div>
+    </div>
+
+    <section class="card hi" aria-label="מדד הצוות">
+      <div class="ring-row">
+        <div class="ring">
+          <svg viewBox="0 0 36 36" aria-hidden="true">
+            <circle cx="18" cy="18" r="15.5" fill="none" stroke="#E2E8F0" stroke-width="4"/>
+            <circle class="arc" cx="18" cy="18" r="15.5" fill="none" stroke-width="4" stroke-linecap="round" stroke-dasharray="60.5 97.4"/>
+          </svg>
+          <div class="num">62</div>
+        </div>
+        <div>
+          <h3>מדד הצוות שלכם</h3>
+          <span class="level">סנכרון</span>
+          <p class="sub" style="margin-top:6px">עלה ב־8 מהשבוע שעבר</p>
+          <div class="levels" aria-label="דרגה 3 מתוך 4"><span class="on"></span><span class="on"></span><span class="on"></span><span></span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="שלב בפרויקט">
+      <h3>איפה אנחנו בפרויקט</h3>
+      <ol class="stages">
+        <li class="done"><span class="dot">1</span>אבחון</li>
+        <li class="done"><span class="dot">2</span>שיבוץ</li>
+        <li class="done"><span class="dot">3</span>חימום</li>
+        <li class="now" aria-current="step"><span class="dot">4</span>פרויקט</li>
+        <li><span class="dot">5</span>שיקוף</li>
+        <li><span class="dot">6</span>אתגר</li>
+      </ol>
+    </section>
+
+    <section class="card" aria-label="לבד מול ביחד">
+      <h3>לבד מול ביחד</h3>
+      <div class="vs">
+        <div><div class="k">לבד</div><div class="v">48</div><div class="bar"><i style="width:48%;background:#94A3B8"></i></div></div>
+        <div><div class="k">ביחד</div><div class="v">71</div><div class="bar"><i style="width:71%;background:var(--s-organize)"></i></div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="game">
+        <div class="icon" aria-hidden="true">
+          <svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>
+        </div>
+        <div class="txt"><b>החימום של היום: המתאר העיוור</b><span class="sub">את/ה ונועה · 5 דקות</span></div>
+      </div>
+      <div style="margin-top:12px"><button class="btn" type="button">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>בואו נתחיל</button></div>
+    </section>
+
+    <section class="card" aria-label="תודות שקיבלת">
+      <h3>תודות שקיבלת השבוע</h3>
+      <div class="thanks">
+        <span class="chip">נועה: "רעיון המפה היה שלך"</span>
+        <span class="chip">איתי: "סידרת לנו את הלוח"</span>
+      </div>
+    </section>
+  </div>
+</template>
+
+  <div>
+    <p class="option-label">א. קליי מאופק <small style="color:var(--primary)">(מומלץ)</small></p>
+    <p class="option-desc">עגול ורך, צל עדין. צבעוני אבל רציני מספיק לכיתה ט׳.</p>
+    <div class="soft" data-arc="#2563EB"></div>
+  </div>
+  <div>
+    <p class="option-label">ב. קליי משחקי מלא</p>
+    <p class="option-desc">גבולות עבים, צבעים חזקים, תחושה של משחק. מושך לד׳–ו׳.</p>
+    <div class="full" data-arc="#EC4899"></div>
+  </div>
+  <div>
+    <p class="option-label">ג. נקי ומינימלי</p>
+    <p class="option-desc">שטוח ושקט, צבע רק להדגשה. בוגר, פחות "כיפי".</p>
+    <div class="min" data-arc="#0F172A"></div>
+  </div>
+</main>
+
+<p class="notes">הפונטים: Fredoka לכותרות, Rubik לטקסט (שניהם תומכים בעברית). כל התוכן הוא דוגמה.</p>
+
+<script>
+  const tpl = document.getElementById('home');
+  document.querySelectorAll('[data-arc]').forEach(el => {
+    el.appendChild(tpl.content.cloneNode(true));
+    el.querySelector('.arc').setAttribute('stroke', el.dataset.arc);
+  });
+</script>
+</body>
+</html>

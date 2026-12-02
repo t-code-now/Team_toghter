@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>צוות+ – מרכז הבקרה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --primary: #2563EB; --primary-press: #1D4ED8; --primary-soft: #DBEAFE;
+    --yellow: #F59E0B; --yellow-soft: #FEF3C7; --yellow-ink: #92400E;
+    --violet-soft: #EDE9FE; --violet-ink: #5B21B6;
+    --bg: #EFF6FF; --card: #FFFFFF; --fg: #0F172A; --muted: #475569; --line: #E2E8F0;
+    --ok: #059669; --ok-soft: #D1FAE5; --bad: #B91C1C; --bad-soft: #FEE2E2; --warn: #B45309; --warn-soft: #FFEDD5;
+    --t1: #2563EB; --t2: #DB2777; --t3: #7C3AED; --t4: #059669;
+    --shadow-card: 0 1px 2px rgba(15,23,42,.06), 0 8px 20px -8px rgba(37,99,235,.25);
+    --head: "Fredoka", "Rubik", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--fg); font-family: "Rubik", system-ui, sans-serif; font-size: 16px; line-height: 1.5; }
+  h1, h2, h3, p { margin: 0; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+  [tabindex="-1"]:focus { outline: none; }
+  .muted { color: var(--muted); }
+  .card { background: var(--card); border-radius: 20px; box-shadow: var(--shadow-card); padding: 20px; min-width: 0; }
+  .card > h2 { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .count { font-size: 13px; font-weight: 700; border-radius: 999px; padding: 1px 9px; background: var(--bad-soft); color: var(--bad); }
+  svg.i { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  .btn { min-height: 44px; padding: 0 18px; border: 0; border-radius: 14px; cursor: pointer; font: inherit; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--primary); color: #fff;
+    box-shadow: 0 4px 0 var(--primary-press); transition: transform .18s ease-out, box-shadow .18s ease-out; white-space: nowrap; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--primary-press); }
+  .btn.alt { background: #fff; color: var(--primary-press); box-shadow: 0 4px 0 var(--primary-soft), inset 0 0 0 2px var(--primary-soft); }
+  .btn.sm { min-height: 40px; padding: 0 14px; font-size: 15px; }
+  .btn-ghost { background: transparent; border: 0; color: var(--muted); font: inherit; font-size: 14px; min-height: 40px; padding: 0 10px; border-radius: 10px; cursor: pointer; }
+  .btn-ghost:hover { background: #F1F5F9; color: var(--fg); }
+
+  /* ---- כותרת ---- */
+  .top { background: #fff; box-shadow: 0 1px 0 var(--line); position: sticky; top: 0; z-index: 4; }
+  .top-in { max-width: 1280px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .logo { font-family: var(--head); font-weight: 700; font-size: 26px; color: var(--primary); }
+  .logo span { color: var(--yellow); }
+  .cls { display: flex; flex-direction: column; line-height: 1.2; }
+  .cls b { font-size: 17px; }
+  .cls small { color: var(--muted); font-size: 13px; }
+  .spacer { flex: 1; }
+  .code { display: inline-flex; align-items: center; gap: 10px; background: #F8FAFC; border-radius: 14px; padding: 4px 4px 4px 12px; }
+  .code .lbl { font-size: 13px; color: var(--muted); padding-inline-start: 8px; }
+  .code b { font-family: var(--head); font-size: 24px; letter-spacing: 3px; direction: ltr; }
+  .seg { display: inline-flex; background: #F1F5F9; border-radius: 12px; padding: 3px; }
+  .seg button { border: 0; background: transparent; font: inherit; font-size: 15px; padding: 0 14px; min-height: 38px; border-radius: 9px; cursor: pointer; color: var(--muted); }
+  .seg button[aria-checked=true] { background: #fff; color: var(--fg); font-weight: 700; box-shadow: 0 1px 3px rgba(15,23,42,.12); }
+  .seg button[data-mode=gifted][aria-checked=true] { color: var(--violet-ink); }
+  .seg-wrap { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+
+  .main { max-width: 1280px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 16px; }
+
+  /* ---- משחק פעיל ---- */
+  .live { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; background: linear-gradient(135deg, #FFFBEB, #FEF3C7); }
+  .live .ic { width: 48px; height: 48px; border-radius: 14px; background: #fff; color: var(--yellow-ink); display: grid; place-items: center; }
+  .live .txt { flex: 1; min-width: 200px; }
+  .live .txt b { display: block; font-size: 17px; }
+  .prog { height: 10px; background: rgba(255,255,255,.8); border-radius: 5px; overflow: hidden; margin-top: 6px; max-width: 360px; }
+  .prog i { display: block; height: 100%; background: var(--yellow); border-radius: 5px; transition: width .6s ease-out; }
+
+  /* ---- מדדים ---- */
+  .kpis { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .kpi .k { font-size: 14px; color: var(--muted); }
+  .kpi .v { font-family: var(--head); font-weight: 700; font-size: 34px; line-height: 1.2; }
+  .kpi .d { font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+  .kpi .d.up { color: var(--ok); } .kpi .d.down { color: var(--bad); }
+  .kpi .d svg { width: 14px; height: 14px; }
+
+  .cols { display: grid; gap: 16px; grid-template-columns: 1fr; }
+  @media (min-width: 1000px) { .cols { grid-template-columns: 420px minmax(0, 1fr); align-items: start; } }
+
+  /* ---- התראות ---- */
+  .alerts { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .alert { border-radius: 16px; padding: 14px; background: #F8FAFC; display: grid; gap: 10px; border-inline-start: 5px solid var(--warn); }
+  .alert.high { border-color: var(--bad); }
+  .alert .row { display: flex; gap: 10px; align-items: flex-start; }
+  .alert .ai { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--warn-soft); color: var(--warn); }
+  .alert.high .ai { background: var(--bad-soft); color: var(--bad); }
+  .alert .type { font-size: 13px; font-weight: 700; color: var(--warn); }
+  .alert.high .type { color: var(--bad); }
+  .alert .what { font-weight: 500; }
+  .alert .rec { font-size: 14px; background: #fff; border-radius: 10px; padding: 8px 10px; display: flex; gap: 8px; align-items: flex-start; }
+  .alert .rec svg { color: var(--primary); width: 18px; height: 18px; margin-top: 2px; }
+  .alert .acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .alert.done { border-color: var(--ok); opacity: .75; }
+  .alert.done .acts { color: var(--ok); font-weight: 700; font-size: 14px; }
+  .empty-ok { text-align: center; padding: 24px; color: var(--ok); font-weight: 700; }
+
+  /* ---- מפת כוכבים ---- */
+  .map-wrap { display: grid; gap: 12px; }
+  .map { width: 100%; height: auto; max-height: 460px; display: block; }
+  .map .edge { stroke: #CBD5E1; stroke-linecap: round; transition: stroke .2s, opacity .2s; }
+  .map .node { cursor: pointer; }
+  .map .node circle.dot { stroke: #fff; stroke-width: 3; transition: r .2s; }
+  .map .node text { font-family: "Rubik", sans-serif; font-size: 13px; font-weight: 500; fill: var(--fg); paint-order: stroke; stroke: #fff; stroke-width: 4px; }
+  .map .node:focus { outline: none; }
+  .map .node:focus-visible circle.halo, .map .node.sel circle.halo { stroke: var(--fg); stroke-width: 3; }
+  .map .lonely circle.ring { fill: none; stroke: var(--bad); stroke-width: 2.5; stroke-dasharray: 4 4; }
+  .map.focus .edge { opacity: .12; } .map.focus .edge.on { opacity: 1; stroke: var(--fg); }
+  .map.focus .node { opacity: .35; } .map.focus .node.on { opacity: 1; }
+  .map-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); }
+  .map-legend span { display: inline-flex; gap: 6px; align-items: center; }
+  .map-legend i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .map-info { font-size: 15px; background: #F8FAFC; border-radius: 12px; padding: 10px 12px; min-height: 44px; }
+  details.alt summary { cursor: pointer; font-size: 14px; color: var(--primary-press); font-weight: 500; min-height: 32px; }
+  details.alt ul { font-size: 14px; margin: 6px 0 0; padding-inline-start: 18px; }
+
+  /* ---- צוותים ---- */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 720px; }
+  th { text-align: right; font-size: 13px; color: var(--muted); font-weight: 500; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th button { all: unset; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+  th button:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; border-radius: 4px; }
+  td { padding: 12px 10px; border-bottom: 1px solid #F1F5F9; vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  .team { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+  .team i { width: 12px; height: 12px; border-radius: 50%; }
+  .members { color: var(--muted); font-size: 14px; }
+  .stage { font-size: 13px; background: #F1F5F9; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+  .score { display: flex; align-items: center; gap: 8px; }
+  .score .bar { width: 80px; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+  .score .bar i { display: block; height: 100%; background: var(--primary); border-radius: 4px; }
+  .score b { font-family: var(--head); font-size: 18px; min-width: 28px; }
+  .lvl { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 8px; background: var(--primary-soft); color: var(--primary-press); white-space: nowrap; }
+  .trend { font-weight: 700; font-size: 14px; display: inline-flex; gap: 2px; align-items: center; }
+  .trend.up { color: var(--ok); } .trend.down { color: var(--bad); }
+  .trend svg { width: 14px; height: 14px; }
+  .flag { font-size: 13px; font-weight: 700; color: var(--bad); }
+
+  /* ---- איזון ---- */
+  .bal-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .bal-team { background: #F8FAFC; border-radius: 16px; padding: 14px; display: grid; gap: 8px; }
+  .bal-team.warn { box-shadow: inset 0 0 0 2px var(--bad); }
+  .bal-team .h { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+  .bal-team .h .flag { margin-inline-start: auto; }
+  .bal-row { display: grid; grid-template-columns: 56px 1fr 52px; gap: 8px; align-items: center; font-size: 14px; }
+  .bal-row .b { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+  .bal-row .b i { display: block; height: 100%; border-radius: 5px; }
+  .bal-row .n { text-align: left; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .bal-row.hi .n { color: var(--bad); font-weight: 700; }
+
+  /* ---- חלון הפעלת משחק ---- */
+  dialog { border: 0; border-radius: 24px; padding: 0; width: min(520px, calc(100vw - 32px)); box-shadow: 0 24px 60px -12px rgba(15,23,42,.4); }
+  dialog::backdrop { background: rgba(15,23,42,.45); }
+  .dlg { padding: 24px; display: grid; gap: 16px; }
+  .dlg h2 { font-family: var(--head); font-weight: 600; font-size: 24px; }
+  .game-opt { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 16px; background: #F8FAFC; box-shadow: inset 0 0 0 2px var(--primary); }
+  .game-opt .ic { width: 44px; height: 44px; border-radius: 12px; background: var(--yellow-soft); color: var(--yellow-ink); display: grid; place-items: center; flex: none; }
+  .facts { display: grid; gap: 6px; font-size: 15px; list-style: none; padding: 0; margin: 0; }
+  .facts li { display: flex; gap: 8px; align-items: center; }
+  .facts svg { color: var(--ok); width: 18px; height: 18px; }
+  .dlg .acts { display: flex; gap: 10px; justify-content: flex-start; flex-wrap: wrap; }
+
+  /* ---- מצב הקרנה ---- */
+  .proj { position: fixed; inset: 0; z-index: 20; background: #fff; overflow: auto; padding: 80px 32px 32px; display: grid; gap: 24px; grid-template-columns: 1fr; align-content: start; }
+  @media (min-width: 1000px) { .proj { grid-template-columns: 1fr 1fr; } }
+  .proj .join { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; background: var(--bg); border-radius: 28px; padding: 24px 32px; }
+  .proj .join p { font-size: 28px; font-weight: 500; }
+  .proj .join .big { font-family: var(--head); font-weight: 700; font-size: clamp(64px, 10vw, 128px); letter-spacing: 10px; color: var(--primary); direction: ltr; line-height: 1; }
+  .proj h2 { font-family: var(--head); font-weight: 600; font-size: 32px; margin-bottom: 12px; }
+  .proj .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .proj .g { border-radius: 20px; padding: 18px 20px; background: #F8FAFC; border-top: 8px solid; font-size: 22px; }
+  .proj .g b { font-family: var(--head); font-size: 26px; display: block; margin-bottom: 4px; }
+  .proj .close { position: fixed; top: 16px; left: 16px; z-index: 21; }
+  .proj .map text { font-size: 20px; font-weight: 700; }
+  .proj .map { max-height: 560px; }
+
+  @media (max-width: 640px) { .code b { font-size: 20px; } .kpi .v { font-size: 28px; } .proj { padding: 72px 16px 16px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="logo">צוות<span>+</span></div>
+    <div class="cls"><b>ו׳2 · המורה טל</b><small>פרויקט "עיר של מחר" · שבוע 3 מתוך 5</small></div>
+    <div class="spacer"></div>
+    <div class="seg-wrap">
+      <span id="mode-lbl">מצב כיתה</span>
+      <div class="seg" role="radiogroup" aria-labelledby="mode-lbl">
+        <button type="button" role="radio" aria-checked="true" data-mode="regular">רגיל</button>
+        <button type="button" role="radio" aria-checked="false" data-mode="gifted">מחוננים</button>
+      </div>
+    </div>
+    <div class="code">
+      <span class="lbl">קוד כיתה</span><b>K7M2</b>
+      <button class="btn sm alt" type="button" id="proj-open">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="13" rx="2"/><path d="M8 21h8M12 16v5"/></svg>הקרנה</button>
+    </div>
+    <button class="btn" type="button" id="game-open">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>הפעלת משחק לכולם</button>
+  </div>
+</header>
+
+<main class="main">
+  <section class="card live" id="live" hidden aria-live="polite">
+    <div class="ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg></div>
+    <div class="txt"><b>המתאר העיוור פועל · <span id="live-lvl"></span></b>
+      <span class="muted" id="live-txt"></span>
+      <div class="prog"><i id="live-bar" style="width:0"></i></div></div>
+    <button class="btn alt sm" type="button" id="live-stop">לעצור את המשחק</button>
+  </section>
+
+  <section class="kpis" aria-label="מדדים מרכזיים">
+    <div class="card kpi"><div class="k">מדד צוות ממוצע</div><div class="v">58</div><span class="d up"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>עלה ב־6 מהשבוע שעבר</span></div>
+    <div class="card kpi"><div class="k">"ביחד" גבוה מ"לבד"</div><div class="v">11 / 16</div><span class="d up"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>2 תלמידים יותר מהשבוע שעבר</span></div>
+    <div class="card kpi"><div class="k">מחוץ למפת הכוכבים</div><div class="v">1</div><span class="d muted">היעד: אף אחד</span></div>
+    <div class="card kpi"><div class="k">תודות השבוע</div><div class="v">34</div><span class="d up"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>9 יותר מהשבוע שעבר</span></div>
+  </section>
+
+  <div class="cols">
+    <section class="card" aria-labelledby="al-h">
+      <h2 id="al-h">התראות <span class="count" id="al-count"></span></h2>
+      <ul class="alerts" id="alerts"></ul>
+    </section>
+
+    <section class="card map-wrap" aria-labelledby="map-h">
+      <h2 id="map-h" style="margin:0">מפת כוכבים</h2>
+      <p class="muted" style="font-size:14px">קו = עבדו יחד בחימום או בפרויקט. קו עבה = יותר פעמים. לחיצה על תלמיד מראה את הקשרים שלו.</p>
+      <svg class="map" id="map" viewBox="0 0 640 440" role="group" aria-label="מפת כוכבים של הכיתה"></svg>
+      <div class="map-info" id="map-info" aria-live="polite">בחר/י תלמיד כדי לראות עם מי עבד/ה.</div>
+      <div class="map-legend" id="map-legend"></div>
+      <details class="alt"><summary>להציג את המפה כרשימה</summary><ul id="map-list"></ul></details>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="t-h">
+    <h2 id="t-h">צוותים</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th scope="col">צוות</th><th scope="col">חברים ותפקידים</th><th scope="col">שלב</th>
+          <th scope="col" aria-sort="descending"><button type="button" id="sort-score">מדד צוות
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button></th>
+          <th scope="col">מהשבוע שעבר</th><th scope="col">איזון תרומה</th><th scope="col">התראות</th>
+        </tr></thead>
+        <tbody id="teams"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="bal-h">
+    <h2 id="bal-h">איזון תרומה בצוותים</h2>
+    <p class="muted" style="font-size:14px;margin-bottom:12px">משימות שהושלמו השבוע, לפי תלמיד. מעל 70% אצל תלמיד אחד מסומן באדום. התלמידים רואים רק התראה כללית, בלי שמות.</p>
+    <div class="bal-grid" id="bal-grid"></div>
+  </section>
+</main>
+
+<!-- הפעלת משחק -->
+<dialog id="game-dlg" aria-labelledby="dlg-h">
+  <form method="dialog" class="dlg">
+    <h2 id="dlg-h">הפעלת משחק לכל הכיתה</h2>
+    <div class="game-opt">
+      <div class="ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg></div>
+      <div><b>המתאר העיוור</b><div class="muted" style="font-size:14px">אחד מתאר בצ'אט, השני בונה. 2 סיבובים.</div></div>
+    </div>
+    <ul class="facts">
+      <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span id="dlg-level"></span></li>
+      <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>8 זוגות שובצו אוטומטית: חוזקות משלימות, עדיפות למי שעוד לא עבדו יחד</li>
+      <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>דניאל משובץ/ת עם שירה (הזדמנות להיכנס למפה)</li>
+    </ul>
+    <div class="acts">
+      <button class="btn" value="start" type="submit">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>להפעיל עכשיו</button>
+      <button class="btn alt" value="cancel" type="submit">ביטול</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- מצב הקרנה: בלי ציונים ובלי נתונים אישיים -->
+<div class="proj" id="proj" hidden role="dialog" aria-modal="true" aria-label="מצב הקרנה">
+  <button class="btn alt close" type="button" id="proj-close">יציאה מהקרנה</button>
+  <div class="join"><p>נכנסים לצוות+ עם קוד הכיתה:</p><div class="big">K7M2</div></div>
+  <section><h2>הקבוצות שלנו</h2><div class="groups" id="proj-groups"></div></section>
+  <section><h2>מפת הכוכבים שלנו</h2><svg class="map" id="proj-map" viewBox="0 0 640 440" aria-hidden="true"></svg></section>
+</div>
+
+<script>
+  // ---------- נתוני הדגמה ----------
+  const TEAMS = [
+    { id: 'gesher', name: 'גשר', color: 'var(--t1)', members: [['יוני','מנהל משימות'],['נועה','מעצב-פרזנטור'],['איתי','חוקר'],['מאיה','עורך']], stage: 'פרויקט', score: 62, level: 'סנכרון', delta: 8, balance: 'מאיה: 78% מהמשימות', alerts: 2 },
+    { id: 'migdal', name: 'מגדלור', color: 'var(--t2)', members: [['שירה','חוקר'],['עומר','עורך'],['תמר','מנהל משימות'],['דניאל','מעצב-פרזנטור']], stage: 'פרויקט', score: 41, level: 'חיבור', delta: -5, balance: 'מאוזן', alerts: 1 },
+    { id: 'kochav', name: 'כוכב צפון', color: 'var(--t3)', members: [['אריאל','חוקר'],['ליה','עורך'],['רועי','מנהל משימות'],['הדר','מעצב-פרזנטור']], stage: 'פרויקט', score: 83, level: 'מעגל סגור', delta: 4, balance: 'מאוזן', alerts: 0 },
+    { id: 'shorashim', name: 'שורשים', color: 'var(--t4)', members: [['אלון','חוקר'],['יעל','עורך'],['נדב','מנהל משימות'],['רוני','מעצב-פרזנטור']], stage: 'פרויקט', score: 47, level: 'חיבור', delta: 2, balance: 'מאוזן', alerts: 1 },
+  ];
+  const GIFTED_ROLES = { 'יוני': 'מנהל משימות + שומר זמן', 'נועה': 'מעצב-פרזנטור + אינטגרטור', 'איתי': 'חוקר + בקר איכות', 'מאיה': 'עורך · הובלה בשבוע הבא' };
+  // מי עבד עם מי (מספר פעמים)
+  const EDGES = [
+    ['יוני','נועה',3],['יוני','איתי',1],['יוני','מאיה',2],['נועה','מאיה',2],['נועה','שירה',1],['איתי','רועי',1],
+    ['שירה','עומר',2],['שירה','תמר',2],['עומר','תמר',1],['תמר','ליה',1],
+    ['אריאל','ליה',3],['אריאל','רועי',2],['ליה','הדר',2],['רועי','הדר',2],['הדר','יעל',1],['אריאל','מאיה',1],
+    ['אלון','יעל',2],['אלון','נדב',1],['יעל','רוני',2],['נדב','רוני',1],['עומר','נדב',1],
+  ];
+  const ALERTS = [
+    { id: 'a1', sev: 'high', type: 'השתלטות שקטה', team: 'גשר', what: 'מאיה: 78% מהמשימות של הצוות בשבוע האחרון.',
+      rec: 'להפעיל רוטציית הובלה: מאיה מקבלת השבוע תפקיד בקרת איכות, והמשימות החדשות מתחלקות בין השאר.', act: 'להפעיל רוטציה',
+      icon: '<path d="M12 2l3 7h7l-5.5 4.5 2 7.5-6.5-4.5L5.5 21l2-7.5L2 9h7z"/>' },
+    { id: 'a2', sev: 'high', type: 'כוכב מחוץ למפה', team: 'מגדלור', what: 'דניאל: עוד אין שותפים במפת הכוכבים.',
+      rec: 'לשבץ את דניאל בזוג עם שירה בחימום הבא. לשירה יש חוזקה משלימה (חקר).', act: 'לשבץ בחימום הבא',
+      icon: '<circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/><circle cx="12" cy="12" r="3"/>' },
+    { id: 'a3', sev: 'med', type: 'טרמפיסט', team: 'גשר', what: 'איתי: אין פעילות בלוח כבר 4 ימים.',
+      rec: 'לתת לאיתי משימה קטנה וברורה בתחום החוזקה שלו (חקר), עם מועד ליום שלישי.', act: 'להוסיף משימה',
+      icon: '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>' },
+    { id: 'a4', sev: 'med', type: 'מדד בירידה', team: 'שורשים', what: 'מדד הצוות ירד שבועיים ברצף (53 ← 49 ← 47).',
+      rec: 'לפתוח את השיעור הבא בהחלטת "לבד ואז ביחד" בתוך הצוות.', act: 'לתזמן להחלטה',
+      icon: '<path d="M22 17l-8.5-8.5-5 5L2 7M16 17h6v-6"/>' },
+  ];
+  const state = { mode: 'regular', done: new Set(), sel: null, sortDesc: true };
+  const $ = id => document.getElementById(id);
+  const arrow = up => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${up ? 'M12 19V5M5 12l7-7 7 7' : 'M12 5v14M5 12l7 7 7-7'}"/></svg>`;
+
+  // ---------- התראות ----------
+  function renderAlerts() {
+    const open = ALERTS.filter(a => !state.done.has(a.id)).length;
+    $('al-count').textContent = open ? open + ' פתוחות' : '';
+    $('al-count').hidden = !open;
+    $('alerts').innerHTML = ALERTS.map(a => {
+      const done = state.done.has(a.id);
+      return `<li class="alert ${a.sev === 'high' ? 'high' : ''} ${done ? 'done' : ''}">
+        <div class="row"><div class="ai" aria-hidden="true"><svg class="i" viewBox="0 0 24 24">${a.icon}</svg></div>
+          <div><div class="type">${a.type} · צוות ${a.team}</div><div class="what">${a.what}</div></div></div>
+        ${done ? `<div class="acts">${arrow(true).replace('M12 19V5M5 12l7-7 7 7', 'M20 6 9 17l-5-5')}בוצע: ${a.act}</div>` : `
+        <div class="rec"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg><span><b>צעד מומלץ:</b> ${a.rec}</span></div>
+        <div class="acts"><button class="btn sm" type="button" data-do="${a.id}">${a.act}</button>
+          <button class="btn-ghost" type="button" data-dismiss="${a.id}">לא עכשיו</button></div>`}
+      </li>`;
+    }).join('');
+    document.querySelectorAll('[data-do],[data-dismiss]').forEach(b => b.onclick = () => {
+      const id = b.dataset.do || b.dataset.dismiss;
+      if (b.dataset.do) state.done.add(id); else ALERTS.push(ALERTS.splice(ALERTS.findIndex(a => a.id === id), 1)[0]);
+      renderAlerts();
+      const next = document.querySelector('[data-do]'); (next || $('al-h')).focus?.();
+    });
+  }
+
+  // ---------- מפת כוכבים ----------
+  const NAMES = TEAMS.flatMap(t => t.members.map(m => m[0]));
+  const teamOf = n => TEAMS.find(t => t.members.some(m => m[0] === n));
+  const degree = n => EDGES.filter(e => e[0] === n || e[1] === n);
+  function layout() {
+    // כל צוות באשכול משלו, מסודרים בארבע פינות
+    const centers = [[480, 120], [160, 120], [480, 320], [160, 320]];
+    const pos = {};
+    TEAMS.forEach((t, ti) => t.members.forEach((m, k) => {
+      const a = (k / t.members.length) * Math.PI * 2 + ti * 0.6;
+      pos[m[0]] = [centers[ti][0] + Math.cos(a) * 70, centers[ti][1] + Math.sin(a) * 62];
+    }));
+    pos['דניאל'] = [320, 220]; // מחוץ למפה – באמצע, שיבלוט
+    return pos;
+  }
+  const POS = layout();
+  function drawMap(svg, interactive) {
+    const edges = EDGES.map(([a, b, w]) => `<line class="edge" data-a="${a}" data-b="${b}" x1="${POS[a][0]}" y1="${POS[a][1]}" x2="${POS[b][0]}" y2="${POS[b][1]}" stroke-width="${1 + w * 1.6}"/>`).join('');
+    const nodes = NAMES.map(n => {
+      const [x, y] = POS[n], lonely = interactive && degree(n).length === 0, t = teamOf(n); // בהקרנה לא מסמנים אף תלמיד
+      return `<g class="node ${lonely ? 'lonely' : ''}" data-n="${n}" ${interactive ? `tabindex="0" role="button" aria-label="${n}, צוות ${t.name}, ${lonely ? 'עוד בלי שותפים' : degree(n).length + ' שותפים'}"` : ''}>
+        <circle class="halo" cx="${x}" cy="${y}" r="20" fill="none" stroke="transparent"/>
+        ${lonely ? `<circle class="ring" cx="${x}" cy="${y}" r="24"/>` : ''}
+        <circle class="dot" cx="${x}" cy="${y}" r="15" fill="${t.color}"/>
+        <text x="${x}" y="${y + 34}" text-anchor="middle">${n}</text></g>`;
+    }).join('');
+    svg.innerHTML = edges + nodes;
+  }
+  function selectNode(n) {
+    state.sel = state.sel === n ? null : n;
+    const map = $('map');
+    map.classList.toggle('focus', !!state.sel);
+    map.querySelectorAll('.node').forEach(g => {
+      const on = state.sel && (g.dataset.n === state.sel || degree(state.sel).some(e => e.includes(g.dataset.n)));
+      g.classList.toggle('on', !!on); g.classList.toggle('sel', g.dataset.n === state.sel);
+    });
+    map.querySelectorAll('.edge').forEach(e => e.classList.toggle('on', !!state.sel && (e.dataset.a === state.sel || e.dataset.b === state.sel)));
+    if (!state.sel) { $('map-info').textContent = 'בחר/י תלמיד כדי לראות עם מי עבד/ה.'; return; }
+    const d = degree(state.sel);
+    $('map-info').innerHTML = d.length
+      ? `<b>${state.sel}</b> · צוות ${teamOf(state.sel).name} · עבודה משותפת עם: ${d.map(([a, b, w]) => `${a === state.sel ? b : a} (${w})`).join(', ')}`
+      : `<b>${state.sel}</b>: עוד אין שותפים במפה. <button class="btn sm" type="button" onclick="document.querySelector('[data-do=a2]')?.click()">לשבץ בחימום הבא</button>`;
+  }
+  function renderMap() {
+    drawMap($('map'), true);
+    $('map').querySelectorAll('.node').forEach(g => {
+      g.onclick = () => selectNode(g.dataset.n);
+      g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectNode(g.dataset.n); } };
+    });
+    $('map-legend').innerHTML = TEAMS.map(t => `<span><i style="background:${t.color}"></i>${t.name}</span>`).join('') +
+      `<span><i style="border:2px dashed var(--bad)"></i>מחוץ למפה</span>`;
+    $('map-list').innerHTML = NAMES.map(n => { const d = degree(n);
+      return `<li><b>${n}</b>: ${d.length ? d.map(([a, b, w]) => `${a === n ? b : a} (${w})`).join(', ') : 'עוד בלי שותפים'}</li>`; }).join('');
+  }
+
+  // ---------- צוותים ----------
+  function renderTeams() {
+    const rows = [...TEAMS].sort((a, b) => state.sortDesc ? b.score - a.score : a.score - b.score);
+    $('teams').innerHTML = rows.map(t => `<tr>
+      <td><span class="team"><i style="background:${t.color}"></i>${t.name}</span></td>
+      <td class="members">${t.members.map(m => `${m[0]} <span style="opacity:.75">(${state.mode === 'gifted' && GIFTED_ROLES[m[0]] ? GIFTED_ROLES[m[0]] : m[1]})</span>`).join(' · ')}</td>
+      <td><span class="stage">${t.stage}</span></td>
+      <td><div class="score"><b>${t.score}</b><span class="bar" aria-hidden="true"><i style="width:${t.score}%"></i></span><span class="lvl">${t.level}</span></div></td>
+      <td><span class="trend ${t.delta >= 0 ? 'up' : 'down'}">${arrow(t.delta >= 0)}${t.delta >= 0 ? '+' : ''}${t.delta}</span></td>
+      <td>${t.balance === 'מאוזן' ? '<span class="muted">מאוזן</span>' : `<span class="flag">${t.balance}</span>`}</td>
+      <td>${t.alerts ? `<span class="count">${t.alerts}</span>` : '<span class="muted">—</span>'}</td></tr>`).join('');
+    const th = $('sort-score').closest('th');
+    th.setAttribute('aria-sort', state.sortDesc ? 'descending' : 'ascending');
+    $('sort-score').querySelector('path').setAttribute('d', state.sortDesc ? 'M12 5v14M5 12l7 7 7-7' : 'M12 19V5M5 12l7-7 7 7');
+  }
+  $('sort-score').onclick = () => { state.sortDesc = !state.sortDesc; renderTeams(); };
+
+  // ---------- מצב כיתה ----------
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+    state.mode = b.dataset.mode;
+    document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-checked', x === b));
+    renderTeams();
+  });
+
+  // ---------- הפעלת משחק ----------
+  let liveTimer;
+  $('game-open').onclick = () => {
+    $('dlg-level').textContent = state.mode === 'gifted'
+      ? 'רמת מחוננים (לפי מצב הכיתה): לוח 6×6, 8 צורות, 12 הודעות למתאר/ת'
+      : 'רמה רגילה (לפי מצב הכיתה): לוח 5×5, 5 צורות, צ\'אט חופשי';
+    $('game-dlg').showModal();
+  };
+  $('game-dlg').addEventListener('close', () => {
+    if ($('game-dlg').returnValue !== 'start') return;
+    let done = 0;
+    $('live').hidden = false;
+    $('live-lvl').textContent = state.mode === 'gifted' ? 'רמת מחוננים' : 'רמה רגילה';
+    const upd = () => { $('live-txt').textContent = `${done} מתוך 8 זוגות סיימו את סיבוב 1`; $('live-bar').style.width = (done / 8 * 100) + '%'; };
+    upd(); clearInterval(liveTimer);
+    liveTimer = setInterval(() => { if (done < 8) { done++; upd(); } else clearInterval(liveTimer); }, 1500);
+    $('game-open').disabled = true;
+  });
+  $('live-stop').onclick = () => { clearInterval(liveTimer); $('live').hidden = true; $('game-open').disabled = false; $('game-open').focus(); };
+
+  // ---------- הקרנה ----------
+  $('proj-open').onclick = () => {
+    $('proj-groups').innerHTML = TEAMS.map(t => `<div class="g" style="border-color:${t.color}"><b>${t.name}</b>${t.members.map(m => m[0]).join(' · ')}</div>`).join('');
+    drawMap($('proj-map'), false);
+    $('proj').hidden = false; document.body.style.overflow = 'hidden'; $('proj-close').focus();
+  };
+  const closeProj = () => { $('proj').hidden = true; document.body.style.overflow = ''; $('proj-open').focus(); };
+  $('proj-close').onclick = closeProj;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('proj').hidden) closeProj(); });
+
+  // ---------- איזון תרומה ----------
+  const BAL = { 'גשר': { 'יוני': 0, 'נועה': 1, 'איתי': 0, 'מאיה': 4 }, 'מגדלור': { 'שירה': 2, 'עומר': 2, 'תמר': 1, 'דניאל': 1 },
+                'כוכב צפון': { 'אריאל': 2, 'ליה': 2, 'רועי': 1, 'הדר': 2 }, 'שורשים': { 'אלון': 1, 'יעל': 2, 'נדב': 1, 'רוני': 1 } };
+  function renderBalance() {
+    $('bal-grid').innerHTML = TEAMS.map(t => {
+      const b = BAL[t.name], tot = Object.values(b).reduce((a, x) => a + x, 0) || 1;
+      const rows = t.members.map(([n]) => ({ n, c: b[n] || 0, p: Math.round(100 * (b[n] || 0) / tot) }));
+      const warn = rows.some(r => r.p > 70);
+      return `<div class="bal-team ${warn ? 'warn' : ''}"><div class="h"><span class="team"><i style="background:${t.color}"></i>${t.name}</span>
+        ${warn ? '<span class="flag">השתלטות שקטה</span>' : '<span class="muted" style="font-weight:400;font-size:13px;margin-inline-start:auto">מאוזן</span>'}</div>
+        ${rows.map(r => `<div class="bal-row ${r.p > 70 ? 'hi' : ''}"><span>${r.n}</span><span class="b" aria-hidden="true"><i style="width:${r.p}%;background:${t.color}"></i></span>
+          <span class="n">${r.c} · ${r.p}%</span></div>`).join('')}</div>`;
+    }).join('');
+  }
+
+  renderAlerts(); renderMap(); renderTeams(); renderBalance();
+</script>
+</body>
+</html>

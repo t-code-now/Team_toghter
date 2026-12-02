@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>צוות+ – מורה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  .classes { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .class-tile { display: grid; gap: 4px; text-decoration: none; color: inherit; border: 0; font: inherit; text-align: right; cursor: pointer; transition: transform .15s ease-out; }
+  .class-tile:hover { transform: translateY(-2px); }
+  .class-tile b { font-family: var(--head); font-size: 22px; font-weight: 600; }
+  .class-tile .code-cell { color: var(--primary); }
+  .class-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .class-head h1 { font-family: var(--head); font-weight: 600; font-size: 28px; }
+  .codebox { display: inline-flex; align-items: center; gap: 10px; background: #fff; border-radius: 14px; padding: 4px 4px 4px 12px; box-shadow: var(--shadow-card); }
+  .codebox .lbl2 { font-size: 13px; color: var(--muted); padding-inline-start: 8px; }
+  .codebox b { font-family: var(--head); font-size: 24px; letter-spacing: 3px; direction: ltr; }
+  .stat-row { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+  .stat b { font-family: var(--head); font-size: 30px; display: block; line-height: 1.2; }
+  .stat span { font-size: 14px; color: var(--muted); }
+  .zero { color: var(--bad); font-weight: 700; }
+  .tag-edit { display: flex; gap: 8px; align-items: center; }
+  .tag-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .feed { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 15px; }
+  .feed li { background: #F8FAFC; border-radius: 12px; padding: 8px 12px; }
+  .feed .tag { background: var(--pink-soft); color: var(--pink-ink); border-radius: 999px; padding: 0 8px; font-size: 12px; font-weight: 700; }
+  .proj { position: fixed; inset: 0; z-index: 40; background: #fff; display: grid; place-content: center; text-align: center; gap: 24px; padding: 24px; }
+  .proj .big { font-family: var(--head); font-weight: 700; font-size: clamp(80px, 18vw, 220px); letter-spacing: 12px; color: var(--primary); direction: ltr; line-height: 1; }
+  .proj p { font-size: clamp(22px, 3vw, 36px); }
+  .proj .url { font-family: var(--head); direction: ltr; color: var(--muted); }
+  .proj .close { position: fixed; top: 16px; left: 16px; }
+  #print { display: none; }
+  @media print {
+    body > *:not(#print) { display: none !important; }
+    #print { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; padding: 10mm; }
+    .pcard { border: 1.5px dashed #94A3B8; border-radius: 6mm; padding: 6mm; break-inside: avoid; font-family: "Rubik", sans-serif; }
+    .pcard .n { font-size: 20pt; font-weight: 700; }
+    .pcard .c { font-family: "Fredoka", sans-serif; font-size: 26pt; letter-spacing: 3px; direction: ltr; }
+  }
+</style>
+</head>
+<body>
+<div class="demo-bar" id="demo-bar" hidden>מצב הדגמה: הנתונים נשמרים רק בדפדפן הזה · <a href="index.html?demo" target="_blank" rel="noopener">לפתוח את מסך התלמיד בלשונית חדשה</a></div>
+<div id="app"></div>
+<div id="print" aria-hidden="true"></div>
+<script type="module" src="js/teacher.js"></script>
+</body>
+</html>

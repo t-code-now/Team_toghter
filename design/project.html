@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>צוות+ – עבודה בפרויקט</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --primary: #2563EB; --primary-press: #1D4ED8; --primary-soft: #DBEAFE;
+    --yellow: #F59E0B; --yellow-soft: #FEF3C7; --yellow-ink: #92400E;
+    --violet-soft: #EDE9FE; --violet-ink: #5B21B6;
+    --bg: #EFF6FF; --card: #FFFFFF; --fg: #0F172A; --muted: #475569; --line: #E2E8F0;
+    --ok: #059669; --ok-soft: #D1FAE5; --bad: #B91C1C; --warn: #B45309; --warn-soft: #FFEDD5;
+    --s-research: #2563EB; --s-creative: #DB2777; --s-writing: #7C3AED; --s-organize: #059669;
+    --shadow-card: 0 1px 2px rgba(15,23,42,.06), 0 8px 20px -8px rgba(37,99,235,.25);
+    --head: "Fredoka", "Rubik", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--fg); font-family: "Rubik", system-ui, sans-serif; font-size: 16px; line-height: 1.5; }
+  h1, h2, h3, p { margin: 0; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+  [tabindex="-1"]:focus { outline: none; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .muted { color: var(--muted); }
+  .card { background: var(--card); border-radius: 20px; box-shadow: var(--shadow-card); padding: 20px; min-width: 0; }
+  .card > h2 { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  svg.i { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  .btn { min-height: 44px; padding: 0 18px; border: 0; border-radius: 14px; cursor: pointer; font: inherit; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--primary); color: #fff;
+    box-shadow: 0 4px 0 var(--primary-press); transition: transform .18s ease-out, box-shadow .18s ease-out; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--primary-press); }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; }
+  .btn.sm { min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: 10px; box-shadow: 0 3px 0 var(--primary-press); }
+  .btn.alt { background: #fff; color: var(--primary-press); box-shadow: 0 3px 0 var(--primary-soft), inset 0 0 0 2px var(--primary-soft); }
+  .btn-ghost { background: transparent; border: 0; color: var(--primary-press); font: inherit; font-size: 14px; font-weight: 500; min-height: 36px; padding: 0 10px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-ghost:hover { background: var(--primary-soft); }
+  input, select, textarea { font: inherit; }
+  .field { min-height: 44px; border: 2px solid var(--line); border-radius: 12px; padding: 0 12px; background: #fff; width: 100%; }
+  textarea.field { padding: 10px 12px; resize: vertical; min-height: 72px; }
+  .field:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+
+  /* ---- מתג הדגמה ---- */
+  .demo { background: var(--fg); color: #fff; font-size: 14px; padding: 8px 16px; display: flex; align-items: center; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .demo [role=radiogroup] { display: inline-flex; background: #1E293B; border-radius: 10px; padding: 3px; }
+  .demo button { background: transparent; color: #CBD5E1; border: 0; font: inherit; padding: 6px 12px; border-radius: 8px; cursor: pointer; min-height: 36px; }
+  .demo button[aria-checked=true] { background: #fff; color: var(--fg); font-weight: 700; }
+
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 16px; }
+
+  /* ---- כותרת הפרויקט ---- */
+  .phead { display: grid; gap: 16px; grid-template-columns: 1fr; align-items: center; }
+  @media (min-width: 900px) { .phead { grid-template-columns: 1fr auto; } }
+  .crumb { font-size: 14px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .crumb a { color: var(--primary-press); text-decoration: none; font-weight: 500; }
+  .crumb a:hover { text-decoration: underline; }
+  .phead h1 { font-family: var(--head); font-weight: 600; font-size: 28px; }
+  .meter { display: flex; align-items: center; gap: 12px; margin-top: 8px; max-width: 520px; }
+  .meter .bar { flex: 1; height: 12px; border-radius: 6px; background: #fff; overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); }
+  .meter .bar i { display: block; height: 100%; background: var(--ok); border-radius: 6px; transition: width .5s ease-out; }
+  .meter b { font-family: var(--head); font-size: 18px; white-space: nowrap; }
+  .team { display: flex; gap: 8px; flex-wrap: wrap; }
+  .mate { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 999px; padding: 4px 12px 4px 4px; box-shadow: var(--shadow-card); font-size: 14px; }
+  .mate.me { box-shadow: inset 0 0 0 2px var(--primary), var(--shadow-card); }
+  .av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 13px; flex: none; }
+  .av.sm { width: 26px; height: 26px; font-size: 11px; }
+  .mate span { line-height: 1.2; }
+  .mate small { display: block; color: var(--muted); font-size: 12px; }
+
+  /* ---- פריסה ---- */
+  .layout { display: grid; gap: 16px; grid-template-columns: 1fr; }
+  @media (min-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr) 330px; align-items: start; } }
+  .side { display: grid; gap: 16px; }
+
+  /* ---- כרטיס תפקיד ---- */
+  .role { position: relative; overflow: hidden; }
+  .role::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 6px; background: var(--s-organize); }
+  .role .head { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+  .role .ri { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--ok-soft); color: var(--s-organize); flex: none; }
+  .role h3 { font-family: var(--head); font-weight: 600; font-size: 20px; }
+  .role .why { font-size: 14px; color: var(--muted); }
+  .role ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 15px; }
+  .role li { display: flex; gap: 8px; align-items: flex-start; }
+  .role li svg { color: var(--s-organize); width: 18px; height: 18px; margin-top: 3px; }
+  .role .second { margin-top: 10px; font-size: 14px; background: var(--violet-soft); color: var(--violet-ink); border-radius: 10px; padding: 8px 10px; }
+
+  /* ---- קנבן ---- */
+  .board-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .board-head h2 { font-size: 18px; font-weight: 700; }
+  .filter { display: inline-flex; background: #F1F5F9; border-radius: 10px; padding: 3px; }
+  .filter button { border: 0; background: transparent; font: inherit; font-size: 14px; padding: 0 12px; min-height: 34px; border-radius: 8px; cursor: pointer; color: var(--muted); }
+  .filter button[aria-pressed=true] { background: #fff; color: var(--fg); font-weight: 700; box-shadow: 0 1px 3px rgba(15,23,42,.12); }
+  .kanban { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(220px, 1fr)); overflow-x: auto; padding-bottom: 4px; }
+  @media (max-width: 760px) { .kanban { grid-template-columns: 1fr; overflow: visible; } }
+  .col { background: #F8FAFC; border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 200px; transition: background .15s, box-shadow .15s; }
+  .col.drop { background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); }
+  .col-h { display: flex; align-items: center; gap: 8px; padding: 2px 4px 4px; font-weight: 700; font-size: 15px; }
+  .col-h .n { font-size: 12px; background: #fff; border-radius: 999px; padding: 0 8px; color: var(--muted); }
+  .col-h .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .col-note { font-size: 12px; color: var(--muted); padding: 0 4px; margin-top: -4px; }
+  .task { background: #fff; border-radius: 14px; padding: 12px; box-shadow: 0 1px 2px rgba(15,23,42,.08); display: grid; gap: 8px; cursor: grab; border-inline-start: 4px solid var(--line); }
+  .task.dragging { opacity: .5; }
+  .task.mine { box-shadow: 0 1px 2px rgba(15,23,42,.08), inset 0 0 0 2px var(--primary-soft); }
+  .task .t { font-weight: 500; font-size: 15px; line-height: 1.4; }
+  .task .meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+  .tag { border-radius: 999px; padding: 1px 8px; font-weight: 700; font-size: 12px; }
+  .owner { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+  .unassigned { color: var(--warn); font-weight: 700; }
+  .fb { font-size: 13px; background: var(--ok-soft); color: #065F46; border-radius: 10px; padding: 6px 8px; }
+  .fb b { font-weight: 700; }
+  .wait { font-size: 13px; color: var(--warn); display: flex; gap: 6px; align-items: center; }
+  .wait svg { width: 16px; height: 16px; }
+  .task .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .fb-form { display: grid; gap: 6px; }
+  .fb-form .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .add { display: grid; gap: 6px; background: #fff; border-radius: 14px; padding: 10px; }
+  .add .row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .add select.field { padding: 0 8px; font-size: 14px; }
+
+  /* ---- ביחד ---- */
+  .together { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .together .stat { background: #F8FAFC; border-radius: 12px; padding: 10px 12px; }
+  .together .stat b { font-family: var(--head); font-size: 24px; display: block; line-height: 1.2; }
+  .together .stat span { font-size: 13px; color: var(--muted); }
+  .together .wide { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
+  .together .dots { display: flex; gap: 4px; }
+  .together .dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--line); }
+  .together .dots i.on { background: var(--ok); }
+
+  /* ---- איזון ---- */
+  .bal { display: flex; height: 18px; border-radius: 9px; overflow: hidden; gap: 2px; background: #fff; }
+  .bal i { display: block; height: 100%; min-width: 4px; transition: width .4s ease-out; }
+  .bal-legend { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 4px; font-size: 14px; }
+  .bal-legend li { display: flex; align-items: center; gap: 8px; }
+  .bal-legend .sw { width: 12px; height: 12px; border-radius: 3px; }
+  .bal-legend b { margin-inline-start: auto; font-family: var(--head); }
+  .nudge { margin-top: 10px; font-size: 14px; border-radius: 12px; padding: 10px 12px; background: var(--warn-soft); color: #7C2D12; display: flex; gap: 8px; align-items: flex-start; }
+  .nudge svg { width: 18px; height: 18px; margin-top: 2px; color: var(--warn); }
+
+  /* ---- לבד ואז ביחד ---- */
+  .decide .q { font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+  .phase { display: flex; gap: 6px; margin: 8px 0 12px; font-size: 13px; }
+  .phase span { flex: 1; text-align: center; border-radius: 999px; padding: 3px 0; background: #F1F5F9; color: var(--muted); }
+  .phase span.on { background: var(--primary); color: #fff; font-weight: 700; }
+  .phase span.past { background: var(--primary-soft); color: var(--primary-press); }
+  .written { display: flex; gap: 4px; align-items: center; font-size: 14px; margin: 8px 0; }
+  .ideas { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+  .ideas button { width: 100%; text-align: right; display: flex; gap: 10px; align-items: center; border: 0; background: #F8FAFC; border-radius: 12px; padding: 8px 10px; font: inherit; cursor: pointer; min-height: 44px; }
+  .ideas button[aria-pressed=true] { background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); font-weight: 700; }
+  .ideas .votes { margin-inline-start: auto; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .chosen { background: var(--ok-soft); color: #065F46; border-radius: 12px; padding: 10px 12px; font-size: 15px; }
+
+  /* ---- חניון רעיונות ---- */
+  .park { background: var(--violet-soft); }
+  .park h2 { color: var(--violet-ink); }
+  .notes { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; }
+  .notes li { background: #fff; border-radius: 10px; padding: 8px 10px; font-size: 14px; display: flex; gap: 8px; align-items: flex-start; }
+  .notes li small { color: var(--muted); margin-inline-start: auto; white-space: nowrap; }
+  .park form { display: flex; gap: 6px; }
+
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--fg); color: #fff; padding: 10px 18px; border-radius: 12px; font-size: 15px; z-index: 10; box-shadow: 0 8px 24px rgba(15,23,42,.3); }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="demo" aria-label="מצב הדגמה">
+  <span id="demo-lbl">הדגמה – מצב כיתה:</span>
+  <div role="radiogroup" aria-labelledby="demo-lbl">
+    <button type="button" role="radio" aria-checked="true" data-mode="regular">רגיל</button>
+    <button type="button" role="radio" aria-checked="false" data-mode="gifted">מחוננים</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="phead">
+    <div>
+      <nav class="crumb" aria-label="מיקום"><a href="student.html#home">הבית שלי</a><span aria-hidden="true">/</span><span>צוות גשר</span></nav>
+      <h1>עיר של מחר</h1>
+      <div class="meter">
+        <span class="muted" style="font-size:14px;white-space:nowrap">שבוע 3 מתוך 5</span>
+        <div class="bar" role="progressbar" aria-label="התקדמות הפרויקט" aria-valuemin="0" aria-valuemax="100" id="meter"><i id="meter-bar"></i></div>
+        <b id="meter-txt"></b>
+      </div>
+    </div>
+    <div class="team" id="team" aria-label="חברי הצוות"></div>
+  </header>
+
+  <div class="layout">
+    <section class="card" aria-labelledby="board-h">
+      <div class="board-head">
+        <h2 id="board-h">לוח המשימות</h2>
+        <div class="filter" role="group" aria-label="סינון">
+          <button type="button" aria-pressed="true" data-filter="all">כל הצוות</button>
+          <button type="button" aria-pressed="false" data-filter="me">רק שלי</button>
+        </div>
+      </div>
+      <div class="kanban" id="kanban"></div>
+      <p class="sr-only" aria-live="polite" id="announce"></p>
+    </section>
+
+    <aside class="side">
+      <section class="card role" aria-labelledby="role-h">
+        <div class="head">
+          <div class="ri" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" style="width:26px;height:26px"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg></div>
+          <div><div class="why">התפקיד שלך · בזכות החוזקה בארגון</div><h3 id="role-h">מנהל משימות</h3></div>
+        </div>
+        <ul>
+          <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>לדאוג שלכל משימה יש בעלים ותאריך.</li>
+          <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>לשים לב שכולם מקבלים משימות, לא רק מי שהכי מהיר.</li>
+          <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>לפתוח כל שיעור ב"מה עשינו, מה הלאה".</li>
+        </ul>
+        <div class="second" id="second-role" hidden><b>תפקיד משני: שומר מיקוד וזמן.</b> לעצור את הצוות כשסוטים מהשאלה, ולהזכיר כמה זמן נשאר.</div>
+      </section>
+
+      <section class="card" aria-labelledby="bal-h">
+        <h2 id="bal-h">איך אנחנו עובדים ביחד</h2>
+        <p class="muted" style="font-size:14px;margin-bottom:10px">השבוע, של כל הצוות</p>
+        <div class="together" id="together"></div>
+        <div class="nudge" id="nudge" hidden role="status"></div>
+      </section>
+
+      <section class="card decide" aria-labelledby="dec-h">
+        <h2 id="dec-h">החלטה: לבד ואז ביחד</h2>
+        <p class="q">איך נקרא לעיר שלנו?</p>
+        <div class="phase" aria-hidden="true"><span id="ph1">1. כל אחד לבד</span><span id="ph2">2. ביחד</span><span id="ph3">3. החלטנו</span></div>
+        <div id="dec-body"></div>
+      </section>
+
+      <section class="card park" id="park" hidden aria-labelledby="park-h">
+        <h2 id="park-h">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>חניון רעיונות</h2>
+        <p style="font-size:14px;margin-bottom:8px">רעיון טוב שלא שייך עכשיו? מחנים אותו כאן וחוזרים אליו בסוף.</p>
+        <ul class="notes" id="notes"></ul>
+        <form id="park-form"><input class="field" id="park-in" maxlength="80" aria-label="רעיון חדש" placeholder="רעיון לחניון…"><button class="btn sm" type="submit">להחנות</button></form>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+  const ME = 'יוני';
+  const STR = { research: ['חקר', 'var(--s-research)', '#DBEAFE', '#1E40AF'], creative: ['יצירתיות', 'var(--s-creative)', '#FCE7F3', '#9D174D'],
+                writing: ['כתיבה', 'var(--s-writing)', '#EDE9FE', '#5B21B6'], organize: ['ארגון', 'var(--s-organize)', '#D1FAE5', '#065F46'] };
+  const TEAM = [
+    { name: 'יוני', role: 'מנהל משימות', role2: 'שומר מיקוד וזמן', str: 'organize' },
+    { name: 'נועה', role: 'מעצב-פרזנטור', role2: 'אינטגרטור', str: 'creative' },
+    { name: 'איתי', role: 'חוקר', role2: 'בקר איכות', str: 'research' },
+    { name: 'מאיה', role: 'עורך', role2: 'הובלה בשבוע הבא', str: 'writing' },
+  ];
+  const COLS = [
+    { id: 'todo', name: 'לעשות', color: '#94A3B8' },
+    { id: 'doing', name: 'בעבודה', color: 'var(--primary)' },
+    { id: 'review', name: 'משוב מחבר/ה', color: 'var(--yellow)', note: 'חבר/ה בצוות נותן/ת משוב לפני שמסיימים' },
+    { id: 'done', name: 'בוצע', color: 'var(--ok)' },
+  ];
+  let TASKS = [
+    { id: 1, t: 'לאסוף 3 דוגמאות לערים ירוקות בעולם', owner: 'איתי', str: 'research', col: 'todo', due: 'יום ג׳' },
+    { id: 2, t: 'לחלק משימות לשבוע 4', owner: 'יוני', str: 'organize', col: 'todo', due: 'יום א׳' },
+    { id: 3, t: 'לבנות תבנית לשקפים', owner: null, str: 'creative', col: 'todo', due: 'יום ד׳' },
+    { id: 4, t: 'לכתוב פתיח למצגת', owner: 'מאיה', str: 'writing', col: 'doing', due: 'יום ב׳' },
+    { id: 5, t: 'לוח זמנים לחזרות לפני ההצגה', owner: 'יוני', str: 'organize', col: 'doing', due: 'יום ב׳' },
+    { id: 6, t: 'לעצב שקף שער', owner: 'נועה', str: 'creative', col: 'review', due: 'היום' },
+    { id: 7, t: 'לכתוב את פרק התחבורה', owner: 'מאיה', str: 'writing', col: 'review', due: 'היום' },
+    { id: 8, t: 'סקר בכיתה על תחבורה', owner: 'מאיה', str: 'research', col: 'done', fb: ['נועה', 'השאלות ברורות, אולי להוסיף שאלה על אופניים'] },
+    { id: 9, t: 'סקיצה של מפת העיר', owner: 'נועה', str: 'creative', col: 'done', fb: ['מאיה', 'המקרא עוזר להבין מהר'] },
+    { id: 10, t: 'לנסח את שאלת החקר', owner: 'מאיה', str: 'writing', col: 'done', fb: ['יוני', 'קצר וממוקד'] },
+    { id: 11, t: 'טבלת נתונים מהסקר', owner: 'מאיה', str: 'organize', col: 'done', fb: ['איתי', 'בדקתי את הסכומים, הכול תקין'] },
+    { id: 12, t: 'רשימת מקורות', owner: 'מאיה', str: 'research', col: 'done', fb: ['נועה', 'מסודר'] },
+  ];
+  const IDEAS = [['נועה', 'ירוקה'], ['איתי', 'עיר הגשרים'], ['מאיה', 'נוף חדש']];
+  const state = { mode: 'regular', filter: 'all', openFb: null, adding: false, allDone: false, dec: { phase: 1, mine: '', vote: null },
+    notes: [['איתי', 'לבנות דגם תלת־ממדי של העיר'], ['נועה', 'סרטון קצר במקום שקף פתיחה']] };
+  const $ = id => document.getElementById(id);
+  const color = n => STR[TEAM.find(m => m.name === n).str][1];
+  const ini = n => n.slice(0, 2);
+  const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const ICON = {
+    next: '<path d="M19 12H5M11 18l-6-6 6-6"/>', back: '<path d="M5 12h14M13 6l6 6-6 6"/>', check: '<path d="M20 6 9 17l-5-5"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', plus: '<path d="M12 5v14M5 12h14"/>', hand: '<path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8a8 8 0 0 0 16 0v-3a2 2 0 0 0-4 0"/>',
+  };
+  const ic = (k, s = 16) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width:${s}px;height:${s}px">${ICON[k]}</svg>`;
+
+  function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => el.hidden = true, 2600); }
+  function announce(t) { $('announce').textContent = t; }
+
+  // ---------- כותרת וצוות ----------
+  function renderHead() {
+    const done = TASKS.filter(t => t.col === 'done').length, pct = Math.round(100 * done / TASKS.length);
+    $('meter-bar').style.width = pct + '%'; $('meter').setAttribute('aria-valuenow', pct);
+    $('meter-txt').textContent = `${done}/${TASKS.length} משימות`;
+    $('team').innerHTML = TEAM.map(m => `<div class="mate ${m.name === ME ? 'me' : ''}"><span class="av" style="background:${STR[m.str][1]}" aria-hidden="true">${ini(m.name)}</span>
+      <span>${m.name === ME ? 'את/ה' : m.name}<small>${m.role}${state.mode === 'gifted' ? ' + ' + m.role2 : ''}</small></span></div>`).join('');
+    $('second-role').hidden = state.mode !== 'gifted';
+  }
+
+  // ---------- קנבן ----------
+  function taskHtml(t) {
+    const s = STR[t.str], mine = t.owner === ME, i = COLS.findIndex(c => c.id === t.col);
+    let acts = '', extra = '';
+    if (!t.owner) acts = `<button class="btn sm" type="button" data-take="${t.id}">${ic('hand')}אני לוקח/ת</button>`;
+    else if (mine && (t.col === 'todo' || t.col === 'doing'))
+      acts = `<button class="btn sm" type="button" data-move="${t.id}" data-to="${COLS[i + 1].id}">${ic('next')}${t.col === 'todo' ? 'להתחיל' : 'לבקש משוב'}</button>` +
+             (t.col === 'doing' ? `<button class="btn-ghost" type="button" data-move="${t.id}" data-to="todo">${ic('back')}להחזיר</button>` : '');
+    if (t.col === 'review') {
+      if (mine) extra = `<div class="wait">${ic('clock')}מחכה למשוב מחבר/ה בצוות</div>`;
+      else if (state.openFb === t.id) extra = `<form class="fb-form" data-fbform="${t.id}">
+          <label class="sr-only" for="fb-${t.id}">משוב ל${t.owner}</label>
+          <textarea class="field" id="fb-${t.id}" maxlength="140" placeholder="מה טוב? מה אפשר לשפר?" required></textarea>
+          <div class="row"><button class="btn sm" type="submit">${ic('check')}לאשר ולסיים</button>
+          <button class="btn-ghost" type="button" data-cancel>ביטול</button></div></form>`;
+      else acts = `<button class="btn sm" type="button" data-fb="${t.id}">לתת משוב ל${t.owner}</button>`;
+    }
+    if (t.col === 'done' && t.fb) extra = `<div class="fb"><b>${t.fb[0] === ME ? 'את/ה' : t.fb[0]}:</b> "${esc(t.fb[1])}"</div>`;
+    return `<article class="task ${mine ? 'mine' : ''}" style="border-inline-start-color:${s[1]}" draggable="${mine && t.col !== 'review' && t.col !== 'done'}" data-id="${t.id}">
+      <div class="t">${esc(t.t)}</div>
+      <div class="meta"><span class="tag" style="background:${s[2]};color:${s[3]}">${s[0]}</span>
+        ${t.owner ? `<span class="owner"><span class="av sm" style="background:${color(t.owner)}" aria-hidden="true">${ini(t.owner)}</span>${mine ? 'את/ה' : t.owner}</span>` : '<span class="unassigned">עוד אין בעלים</span>'}
+        ${t.due && t.col !== 'done' ? `<span class="owner">${ic('clock', 14)}${t.due}</span>` : ''}</div>
+      ${extra}${acts ? `<div class="acts">${acts}</div>` : ''}</article>`;
+  }
+  function renderBoard() {
+    const show = t => state.filter === 'all' || t.owner === ME;
+    $('kanban').innerHTML = COLS.map(c => {
+      let list = TASKS.filter(t => t.col === c.id && show(t)), more = '';
+      if (c.id === 'done') {
+        list = list.map((t, k) => [t, t.doneAt || k]).sort((a, b) => b[1] - a[1]).map(x => x[0]); // האחרונות קודם
+        if (!state.allDone && list.length > 3) more = `<button class="btn-ghost" type="button" id="more-done">להציג עוד ${list.length - 3}</button>`;
+        else if (state.allDone && list.length > 3) more = `<button class="btn-ghost" type="button" id="more-done">להציג פחות</button>`;
+      }
+      const total = list.length;
+      if (c.id === 'done' && !state.allDone) list = list.slice(0, 3);
+      const add = c.id === 'todo' ? (state.adding ? `<form class="add" id="add-form">
+          <label class="sr-only" for="add-t">שם המשימה</label><input class="field" id="add-t" maxlength="80" placeholder="מה צריך לעשות?" required>
+          <div class="row"><label class="sr-only" for="add-o">בעלים</label><select class="field" id="add-o"><option value="">בלי בעלים</option>${TEAM.map(m => `<option>${m.name}</option>`).join('')}</select>
+          <label class="sr-only" for="add-s">חוזקה</label><select class="field" id="add-s">${Object.entries(STR).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></div>
+          <div class="row"><button class="btn sm" type="submit">להוסיף</button><button class="btn-ghost" type="button" data-addcancel>ביטול</button></div></form>`
+        : `<button class="btn-ghost" type="button" id="add-open">${ic('plus')}משימה חדשה</button>`) : '';
+      return `<section class="col" data-col="${c.id}" aria-label="${c.name}, ${total} משימות">
+        <div class="col-h"><span class="dot" style="background:${c.color}" aria-hidden="true"></span>${c.name}<span class="n">${total}</span></div>
+        ${c.note ? `<div class="col-note">${c.note}</div>` : ''}${list.map(taskHtml).join('')}${add}${more}</section>`;
+    }).join('');
+    wireBoard();
+  }
+  function move(id, to, msg) {
+    const t = TASKS.find(x => x.id === +id); t.col = to; if (to === 'done') t.doneAt = Date.now();
+    renderAll(); announce(msg || `"${t.t}" עברה ל${COLS.find(c => c.id === to).name}`);
+    const el = document.querySelector(`.task[data-id="${id}"] button, .task[data-id="${id}"]`); el?.focus();
+  }
+  function wireBoard() {
+    document.querySelectorAll('[data-move]').forEach(b => b.onclick = () => {
+      const to = b.dataset.to;
+      move(b.dataset.move, to);
+      if (to === 'review') toast('נשלח למשוב. חבר/ה בצוות יקבל/תקבל הודעה.');
+    });
+    document.querySelectorAll('[data-take]').forEach(b => b.onclick = () => {
+      const t = TASKS.find(x => x.id === +b.dataset.take); t.owner = ME; renderAll(); announce(`לקחת את "${t.t}"`);
+    });
+    document.querySelectorAll('[data-fb]').forEach(b => b.onclick = () => { state.openFb = +b.dataset.fb; renderBoard(); $('fb-' + b.dataset.fb).focus(); });
+    document.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => { const id = state.openFb; state.openFb = null; renderBoard(); document.querySelector(`[data-fb="${id}"]`)?.focus(); });
+    document.querySelectorAll('[data-fbform]').forEach(f => f.onsubmit = e => {
+      e.preventDefault();
+      const t = TASKS.find(x => x.id === +f.dataset.fbform), txt = f.querySelector('textarea').value.trim();
+      if (!txt) return;
+      t.fb = [ME, txt]; state.openFb = null;
+      move(t.id, 'done', `נתת משוב ל${t.owner}. "${t.t}" בוצעה`);
+      toast(`תודה! ${t.owner} יראה/תראה את המשוב שלך.`);
+    });
+    const md = $('more-done'); if (md) md.onclick = () => { state.allDone = !state.allDone; renderBoard(); $('more-done').focus(); };
+    const ao = $('add-open'); if (ao) ao.onclick = () => { state.adding = true; renderBoard(); $('add-t').focus(); };
+    document.querySelectorAll('[data-addcancel]').forEach(b => b.onclick = () => { state.adding = false; renderBoard(); $('add-open').focus(); });
+    const af = $('add-form'); if (af) af.onsubmit = e => {
+      e.preventDefault(); const t = $('add-t').value.trim(); if (!t) return;
+      TASKS.push({ id: Date.now(), t, owner: $('add-o').value || null, str: $('add-s').value, col: 'todo', due: 'השבוע' });
+      state.adding = false; renderAll(); $('add-open').focus(); announce('המשימה נוספה');
+    };
+    // גרירה (תוספת לעכבר; הכפתורים הם הדרך הראשית)
+    document.querySelectorAll('.task[draggable=true]').forEach(el => {
+      el.ondragstart = e => { e.dataTransfer.setData('text/plain', el.dataset.id); el.classList.add('dragging'); };
+      el.ondragend = () => el.classList.remove('dragging');
+    });
+    document.querySelectorAll('.col').forEach(col => {
+      const ok = () => col.dataset.col === 'todo' || col.dataset.col === 'doing' || col.dataset.col === 'review';
+      col.ondragover = e => { if (ok()) { e.preventDefault(); col.classList.add('drop'); } };
+      col.ondragleave = () => col.classList.remove('drop');
+      col.ondrop = e => { e.preventDefault(); col.classList.remove('drop'); move(e.dataTransfer.getData('text/plain'), col.dataset.col); };
+    });
+  }
+  document.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => {
+    state.filter = b.dataset.filter; document.querySelectorAll('[data-filter]').forEach(x => x.setAttribute('aria-pressed', x === b)); renderBoard();
+  });
+
+  // ---------- איזון ----------
+  function renderBalance() {
+    const done = TASKS.filter(t => t.col === 'done'), total = done.length || 1;
+    const rows = TEAM.map(m => ({ ...m, n: done.filter(t => t.owner === m.name).length })).map(m => ({ ...m, p: Math.round(100 * m.n / total) }));
+    // לתלמידים מוצג רק מידע של הצוות כולו, בלי פירוט לפי שם. הפירוט נמצא אצל המורה.
+    const fbs = done.filter(t => t.fb).length, contributed = rows.filter(m => m.n > 0).length;
+    $('together').innerHTML = `
+      <div class="stat"><b>${done.length}</b><span>משימות הושלמו</span></div>
+      <div class="stat"><b>${fbs}</b><span>משובים שנתתם זה לזה</span></div>
+      <div class="stat wide"><span class="dots" aria-hidden="true">${rows.map(m => `<i class="${m.n ? 'on' : ''}"></i>`).sort().reverse().join('')}</span>
+        <span><b style="display:inline;font-size:18px">${contributed} מתוך ${rows.length}</b> מהצוות סיימו משימה השבוע</span></div>`;
+    const top = rows.reduce((a, b) => b.p > a.p ? b : a);
+    const n = $('nudge');
+    // התראת איזון מוצגת לתלמידים רק במצב מחוננים (לפי האפיון)
+    if (state.mode === 'gifted' && top.p > 70) {
+      n.hidden = false;
+      n.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14M3 13l2-6 2 6a2 2 0 0 1-4 0zM17 13l2-6 2 6a2 2 0 0 1-4 0z"/></svg>
+        <span>רוב המשימות שהושלמו השבוע אצל אחד מכם. כדאי לחלק את המשימות הבאות כך שכולם יקבלו.${TEAM[0].name === ME ? ' <b>זה התפקיד שלך כמנהל משימות.</b>' : ''}</span>`;
+    } else n.hidden = true;
+  }
+
+  // ---------- לבד ואז ביחד ----------
+  function renderDecision() {
+    const d = state.dec, body = $('dec-body');
+    ['ph1', 'ph2', 'ph3'].forEach((id, k) => { $(id).className = k + 1 === d.phase ? 'on' : k + 1 < d.phase ? 'past' : ''; });
+    if (d.phase === 1) {
+      body.innerHTML = `<p class="muted" style="font-size:14px">קודם כל אחד כותב רעיון משלו, בלי לראות של אחרים.</p>
+        <div class="written">${TEAM.map(m => `<span class="av sm" style="background:${m.name === ME ? '#CBD5E1' : STR[m.str][1]}" title="${m.name}" aria-hidden="true">${ini(m.name)}</span>`).join('')}
+          <span class="muted">3 מתוך 4 כתבו</span></div>
+        <form id="dec-form" style="display:grid;gap:8px"><label class="sr-only" for="dec-in">הרעיון שלך</label>
+          <input class="field" id="dec-in" maxlength="40" placeholder="הרעיון שלך" required><button class="btn sm" type="submit">לשלוח את הרעיון שלי</button></form>`;
+      $('dec-form').onsubmit = e => { e.preventDefault(); const v = $('dec-in').value.trim(); if (!v) return; d.mine = v; d.phase = 2; renderDecision(); body.querySelector('button')?.focus(); };
+    } else if (d.phase === 2) {
+      const all = [[ME, d.mine], ...IDEAS];
+      body.innerHTML = `<p class="muted" style="font-size:14px">כל הרעיונות נחשפו. מצביעים על אחד, אפשר גם על רעיון של מישהו אחר.</p>
+        <ul class="ideas">${all.map(([who, idea], k) => `<li><button type="button" aria-pressed="${d.vote === k}" data-vote="${k}">
+          <span class="av sm" style="background:${color(who)}" aria-hidden="true">${ini(who)}</span>${esc(idea)}<span class="votes">${who === ME ? 'שלך' : who}</span></button></li>`).join('')}</ul>
+        <button class="btn sm" type="button" id="dec-go" style="margin-top:10px" ${d.vote == null ? 'disabled' : ''}>להצביע</button>`;
+      body.querySelectorAll('[data-vote]').forEach(b => b.onclick = () => { d.vote = +b.dataset.vote; renderDecision(); body.querySelector(`[data-vote="${d.vote}"]`).focus(); });
+      $('dec-go').onclick = () => { d.phase = 3; renderDecision(); };
+    } else {
+      // בהדגמה: שאר הצוות הצביע לרעיון של איתי, אלא אם יוני בחר רעיון אחר שקיבל יותר
+      const all = [[ME, d.mine], ...IDEAS], win = all[d.vote === 0 ? 2 : d.vote];
+      body.innerHTML = `<div class="chosen"><b>החלטנו: "${esc(win[1])}"</b><br>הרעיון של ${win[0] === ME ? 'את/ה' : win[0]}${d.vote === 0 ? ', אחרי שהשוו אותו לשלך' : ''}.</div>
+        <p class="muted" style="font-size:14px;margin-top:8px">ההחלטה נכנסת לרכיב "חשיבה משותפת" במדד הצוות.</p>`;
+    }
+  }
+
+  // ---------- חניון רעיונות ----------
+  function renderPark() {
+    $('park').hidden = state.mode !== 'gifted';
+    $('notes').innerHTML = state.notes.map(([who, t]) => `<li>${esc(t)}<small>${who === ME ? 'את/ה' : who}</small></li>`).join('');
+  }
+  $('park-form').onsubmit = e => { e.preventDefault(); const v = $('park-in').value.trim(); if (!v) return; state.notes.push([ME, v]); $('park-in').value = ''; renderPark(); $('park-in').focus(); };
+
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+    state.mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-checked', x === b)); renderAll();
+  });
+  function renderAll() { renderHead(); renderBoard(); renderBalance(); renderPark(); }
+  renderAll(); renderDecision();
+</script>
+</body>
+</html>

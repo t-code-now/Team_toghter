@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>צוות+ – חיזוקים ושיקוף</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --primary: #2563EB; --primary-press: #1D4ED8; --primary-soft: #DBEAFE;
+    --yellow: #F59E0B; --yellow-soft: #FEF3C7; --yellow-ink: #92400E;
+    --pink-soft: #FCE7F3; --pink-ink: #9D174D;
+    --bg: #EFF6FF; --card: #FFFFFF; --fg: #0F172A; --muted: #475569; --line: #E2E8F0;
+    --ok: #059669; --ok-soft: #D1FAE5; --ok-ink: #065F46;
+    --s-research: #2563EB; --s-creative: #DB2777; --s-writing: #7C3AED; --s-organize: #059669;
+    --shadow-card: 0 1px 2px rgba(15,23,42,.06), 0 8px 20px -8px rgba(37,99,235,.25);
+    --head: "Fredoka", "Rubik", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--fg); font-family: "Rubik", system-ui, sans-serif; font-size: 16px; line-height: 1.5; }
+  h1, h2, h3, p { margin: 0; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .muted { color: var(--muted); }
+  .card { background: var(--card); border-radius: 20px; box-shadow: var(--shadow-card); padding: 20px; min-width: 0; }
+  .card > h2 { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .card > h2 .sub { margin-inline-start: auto; font-size: 13px; font-weight: 500; color: var(--muted); }
+  svg.i { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  .btn { min-height: 44px; padding: 0 18px; border: 0; border-radius: 14px; cursor: pointer; font: inherit; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--primary); color: #fff;
+    box-shadow: 0 4px 0 var(--primary-press); transition: transform .18s ease-out, box-shadow .18s ease-out; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--primary-press); }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; }
+  .field { min-height: 44px; border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fff; width: 100%; font: inherit; resize: vertical; }
+  .field:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 16px; }
+  .crumb { font-size: 14px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .crumb a { color: var(--primary-press); text-decoration: none; font-weight: 500; }
+  .crumb a:hover { text-decoration: underline; }
+  .page-h h1 { font-family: var(--head); font-weight: 600; font-size: 28px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+  @media (min-width: 960px) { .grid { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; } }
+  .col { display: grid; gap: 16px; }
+
+  /* ---- מה עשינו ביחד ---- */
+  .together { background: linear-gradient(135deg, #EFF6FF, #FFFFFF 60%); }
+  .together h2 { font-family: var(--head); font-weight: 600; font-size: 22px; }
+  .combo { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  .combo li { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 14px; padding: 12px; box-shadow: 0 1px 2px rgba(15,23,42,.06); flex-wrap: wrap; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 10px 4px 4px; font-size: 14px; font-weight: 500; background: #F8FAFC; }
+  .av { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 11px; flex: none; }
+  .op { font-family: var(--head); font-weight: 700; font-size: 20px; color: var(--muted); }
+  .res { font-weight: 700; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+  .facts div { background: #fff; border-radius: 14px; padding: 10px 12px; text-align: center; box-shadow: 0 1px 2px rgba(15,23,42,.06); }
+  .facts b { font-family: var(--head); font-size: 26px; display: block; line-height: 1.2; color: var(--primary); }
+  .facts span { font-size: 13px; color: var(--muted); }
+
+  /* ---- מה תרמת ---- */
+  .mine ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .mine li { display: flex; gap: 10px; align-items: flex-start; }
+  .mine li .ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--ok-soft); color: var(--s-organize); }
+  .mine li .ic svg { width: 18px; height: 18px; }
+  .private { font-size: 12px; display: inline-flex; gap: 4px; align-items: center; }
+  .private svg { width: 14px; height: 14px; }
+
+  /* ---- הערת מורה ---- */
+  .teacher { background: var(--yellow-soft); }
+  .teacher h2 { color: var(--yellow-ink); }
+  .teacher blockquote { margin: 0; font-size: 17px; line-height: 1.6; }
+  .teacher .by { margin-top: 8px; font-size: 14px; color: var(--yellow-ink); font-weight: 500; }
+
+  /* ---- תגים ---- */
+  .badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .badge { border-radius: 16px; padding: 14px 10px; text-align: center; background: #F8FAFC; display: grid; justify-items: center; gap: 6px; }
+  .badge .medal { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; color: #fff; box-shadow: 0 4px 0 rgba(15,23,42,.12); }
+  .badge .medal svg { width: 28px; height: 28px; }
+  .badge b { font-size: 15px; }
+  .badge span { font-size: 13px; color: var(--muted); line-height: 1.35; }
+  .badge.locked .medal { background: #E2E8F0 !important; color: #94A3B8; box-shadow: none; }
+  .badge .prog { width: 80%; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .badge .prog i { display: block; height: 100%; background: var(--primary); }
+  .badge.new { animation: pop .6s ease-out; }
+  @keyframes pop { 0% { transform: scale(.8); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+
+  /* ---- מדד הצוות ---- */
+  .score { display: flex; align-items: center; gap: 16px; }
+  .ring { width: 104px; height: 104px; flex: none; position: relative; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring .arc { transition: stroke-dasharray .8s ease-out; }
+  .ring .num { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .ring .num b { font-family: var(--head); font-size: 32px; line-height: 1; }
+  .ring .num small { font-size: 12px; color: var(--muted); }
+  .lvl { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; background: var(--primary-soft); color: var(--primary-press); }
+  .spark { display: flex; align-items: flex-end; gap: 6px; height: 48px; margin-top: 8px; }
+  .spark div { flex: 1; display: grid; gap: 2px; justify-items: center; font-size: 11px; color: var(--muted); }
+  .spark i { width: 100%; max-width: 22px; border-radius: 6px 6px 2px 2px; background: #BFDBFE; display: block; }
+  .spark div:last-child i { background: var(--primary); }
+  .parts { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; }
+  .parts li { display: grid; grid-template-columns: 96px 1fr 32px; gap: 8px; align-items: center; font-size: 14px; }
+  .parts .bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+  .parts .bar i { display: block; height: 100%; border-radius: 4px; background: var(--primary); transition: width .6s ease-out; }
+  .parts b { font-family: var(--head); text-align: left; }
+  .parts li.up b { color: var(--ok); }
+
+  /* ---- לתת תודה ---- */
+  .give fieldset { border: 0; padding: 0; margin: 0 0 12px; }
+  .give legend { font-weight: 700; font-size: 15px; padding: 0; margin-bottom: 8px; }
+  .who { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .who button { border: 0; background: #F8FAFC; border-radius: 14px; padding: 10px 6px; font: inherit; cursor: pointer; display: grid; justify-items: center; gap: 4px; position: relative; min-height: 84px; }
+  .who button .av { width: 40px; height: 40px; font-size: 14px; }
+  .who button[aria-checked=true] { background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); font-weight: 700; }
+  .who .dot { position: absolute; top: 8px; left: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--yellow); }
+  .why { display: flex; flex-wrap: wrap; gap: 6px; }
+  .why button { border: 0; background: #F1F5F9; border-radius: 999px; padding: 8px 12px; min-height: 40px; font: inherit; font-size: 14px; cursor: pointer; }
+  .why button[aria-checked=true] { background: var(--primary); color: #fff; font-weight: 700; }
+  .hint-todo { font-size: 14px; background: var(--yellow-soft); color: var(--yellow-ink); border-radius: 12px; padding: 8px 12px; margin-bottom: 12px; display: flex; gap: 8px; align-items: center; }
+  .hint-todo svg { width: 18px; height: 18px; }
+
+  /* ---- קיר הוקרה ---- */
+  .wall { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  .note { border-radius: 4px 16px 16px 16px; padding: 10px 12px; background: var(--pink-soft); color: var(--pink-ink); font-size: 15px; }
+  .note .hd { font-size: 13px; font-weight: 700; display: flex; gap: 6px; align-items: center; margin-bottom: 2px; flex-wrap: wrap; }
+  .note .tag { background: #fff; border-radius: 999px; padding: 0 8px; font-size: 12px; }
+  .note.fresh { animation: pop .6s ease-out; }
+  .note.me-to { background: var(--primary-soft); color: #1E3A8A; }
+
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--fg); color: #fff; padding: 10px 18px; border-radius: 12px; font-size: 15px; z-index: 10; box-shadow: 0 8px 24px rgba(15,23,42,.3); max-width: calc(100vw - 32px); }
+  @media (max-width: 480px) { .facts { grid-template-columns: 1fr 1fr 1fr; } .facts b { font-size: 22px; } .parts li { grid-template-columns: 84px 1fr 28px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="crumb" aria-label="מיקום"><a href="student.html#home">הבית שלי</a><span aria-hidden="true">/</span><a href="project.html">עיר של מחר</a><span aria-hidden="true">/</span><span>חיזוקים ושיקוף</span></nav>
+  <div class="page-h"><h1>מה עשינו השבוע</h1><p class="muted">צוות גשר · שבוע 3</p></div>
+
+  <div class="grid">
+    <div class="col">
+      <!-- מה הצוות עשה שלא היה עושה לבד -->
+      <section class="card together" aria-labelledby="tg-h">
+        <h2 id="tg-h">מה עשינו ביחד, שלא היינו עושים לבד</h2>
+        <ul class="combo">
+          <li><span class="chip"><span class="av" style="background:var(--s-creative)" aria-hidden="true">נו</span>המפה של נועה</span><span class="op" aria-hidden="true">+</span>
+              <span class="chip"><span class="av" style="background:var(--s-writing)" aria-hidden="true">מא</span>הנתונים של מאיה</span><span class="op" aria-hidden="true">=</span>
+              <span class="res">שקף התחבורה</span></li>
+          <li><span class="chip"><span class="av" style="background:var(--primary)" aria-hidden="true">4</span>4 רעיונות</span><span class="op" aria-hidden="true">←</span>
+              <span class="res">השם "עיר הגשרים", שאף אחד לא הציע לבד</span></li>
+          <li><span class="chip"><span class="av" style="background:var(--s-research)" aria-hidden="true">אי</span>הבדיקה של איתי</span><span class="op" aria-hidden="true">←</span>
+              <span class="res">תפסנו טעות בטבלת הסקר לפני ההצגה</span></li>
+        </ul>
+        <div class="facts">
+          <div><b>5</b><span>משימות הושלמו</span></div>
+          <div><b>5</b><span>משובים הדדיים</span></div>
+          <div><b id="f-thanks">4</b><span>תודות בצוות</span></div>
+        </div>
+      </section>
+
+      <!-- מה תרמת (פרטי) -->
+      <section class="card mine" aria-labelledby="mine-h">
+        <h2 id="mine-h">מה את/ה תרמת <span class="sub private"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>רק את/ה רואה את זה</span></h2>
+        <ul>
+          <li><span class="ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg></span>
+            <span><b>ארגון:</b> בנית לוח זמנים לחזרות, וחילקת את המשימות לשבוע 4.</span></li>
+          <li><span class="ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+            <span><b>משוב:</b> נתת משוב ל־2 חברים, והם שיפרו בעקבותיו.</span></li>
+          <li><span class="ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8"/></svg></span>
+            <span><b>לבד מול ביחד:</b> במשחק החימום הגעת ל־71 ביחד, לעומת 48 לבד.</span></li>
+        </ul>
+      </section>
+
+      <section class="card teacher" aria-labelledby="tn-h">
+        <h2 id="tn-h"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>הערה מהמורה</h2>
+        <blockquote>יוני, השבוע ראיתי שלפני שחילקת משימות שאלת את כל הצוות מה דעתם. זה מה שהופך ניהול משימות לעבודת צוות. בשבוע הבא כדאי לתת לאיתי להוביל את פגישת הפתיחה.</blockquote>
+        <div class="by">המורה טל · יום ה׳</div>
+      </section>
+
+      <section class="card" aria-labelledby="bd-h">
+        <h2 id="bd-h">התגים שלך <span class="sub">תגים מקבלים על שיתוף פעולה</span></h2>
+        <div class="badges" id="badges"></div>
+      </section>
+    </div>
+
+    <aside class="col">
+      <section class="card" aria-labelledby="sc-h">
+        <h2 id="sc-h">מדד הצוות</h2>
+        <div class="score">
+          <div class="ring"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5" fill="none" stroke="var(--line)" stroke-width="3.5"/>
+            <circle class="arc" id="arc" cx="18" cy="18" r="15.5" fill="none" stroke="var(--primary)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="0 97.4"/></svg>
+            <div class="num"><b id="score">62</b><small>מתוך 100</small></div></div>
+          <div><span class="lvl" id="lvl">סנכרון</span>
+            <div class="spark" aria-label="מדד הצוות בשבועות האחרונים: 41, 48, 54, 62" id="spark"></div></div>
+        </div>
+        <ul class="parts" id="parts"></ul>
+      </section>
+
+      <section class="card give" aria-labelledby="gv-h">
+        <h2 id="gv-h">לתת תודה</h2>
+        <div class="hint-todo" id="todo"></div>
+        <form id="give">
+          <fieldset><legend id="who-l">למי?</legend><div class="who" role="radiogroup" aria-labelledby="who-l" id="who"></div></fieldset>
+          <fieldset><legend id="why-l">על מה?</legend><div class="why" role="radiogroup" aria-labelledby="why-l" id="why"></div></fieldset>
+          <label for="msg" style="display:block;font-weight:700;font-size:15px;margin-bottom:6px">במילים שלך <span class="muted" style="font-weight:400">(לא חובה)</span></label>
+          <textarea class="field" id="msg" rows="2" maxlength="120" placeholder="למשל: בלי הרעיון שלך לא היינו…"></textarea>
+          <button class="btn" type="submit" id="send" style="width:100%;margin-top:10px" disabled>
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>לשלוח תודה</button>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="wl-h">
+        <h2 id="wl-h">קיר ההוקרה של הצוות</h2>
+        <ul class="wall" id="wall" aria-live="polite"></ul>
+      </section>
+    </aside>
+  </div>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+  const ME = 'יוני';
+  const MATES = [['נועה', 'var(--s-creative)'], ['איתי', 'var(--s-research)'], ['מאיה', 'var(--s-writing)']];
+  const COLOR = { 'יוני': 'var(--s-organize)', ...Object.fromEntries(MATES) };
+  const WHY = ['רעיון שלא חשבתי עליו', 'עזרה כשנתקעתי', 'משוב שעזר לי', 'הקשבה'];
+  const state = {
+    to: null, why: null, givenTo: new Set(['נועה']), // יוני כבר הודה לנועה השבוע
+    wall: [ // לפי סדר זמן, לא מקובץ לפי אדם
+      ['מאיה', 'נועה', 'רעיון שלא חשבתי עליו', 'הרעיון של המפה פתח לנו את כל הפרק'],
+      ['יוני', 'נועה', 'עזרה כשנתקעתי', 'עזרת לי לסדר את השקפים'],
+      ['איתי', 'יוני', 'הקשבה', 'שאלת מה דעתי לפני שהחלטת'],
+      ['נועה', 'מאיה', 'משוב שעזר לי', 'ההערה על הכותרת שיפרה את כל השקף'],
+    ],
+    parts: { 'תקשורת': 74, 'היכרות': 60, 'חשיבה משותפת': 70, 'הערכה': 60, 'איזון תרומה': 45 }, bumped: null,
+    badges: [
+      { id: 'bridge', name: 'גשר', desc: 'עבדת עם שותף/ה חדש/ה', color: 'var(--s-research)', have: 1, need: 1, icon: '<path d="M2 18h20M4 18V9M20 18V9M4 9c4 4 12 4 16 0M8 18v-5M12 18v-4M16 18v-5"/>' },
+      { id: 'fb', name: 'משוב שעוזר', desc: 'נתת 3 משובים בלוח', color: 'var(--s-organize)', have: 2, need: 3, icon: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' },
+      { id: 'thanks', name: 'מוקיר/ה', desc: 'הודית לכל חברי הצוות בשבוע אחד', color: 'var(--s-creative)', have: 1, need: 3, icon: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/>' },
+      { id: 'listen', name: 'מקשיב/ה', desc: 'שאלת שאלות במשחק החימום', color: 'var(--s-writing)', have: 1, need: 1, icon: '<path d="M6 8.5a6 6 0 0 1 12 0c0 6-6 6-6 10a2.5 2.5 0 0 1-5 0M15 13a3 3 0 0 0-3-3"/>' },
+    ],
+  };
+  const $ = id => document.getElementById(id);
+  const ini = n => n.slice(0, 2);
+  const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const level = s => s < 30 ? 'ניצוץ' : s < 55 ? 'חיבור' : s < 80 ? 'סנכרון' : 'מעגל סגור';
+  function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => el.hidden = true, 3200); }
+
+  function renderScore() {
+    const v = Object.values(state.parts), s = Math.round(v.reduce((a, x) => a + x, 0) / v.length);
+    $('score').textContent = s; $('lvl').textContent = level(s);
+    requestAnimationFrame(() => $('arc').setAttribute('stroke-dasharray', `${s / 100 * 97.4} 97.4`));
+    const weeks = [41, 48, 54, s];
+    $('spark').innerHTML = weeks.map((w, k) => `<div><i style="height:${w * .4}px"></i>${k === 3 ? 'השבוע' : 'ש׳' + (k + 1)}</div>`).join('');
+    $('spark').setAttribute('aria-label', 'מדד הצוות בשבועות האחרונים: ' + weeks.join(', '));
+    $('parts').innerHTML = Object.entries(state.parts).map(([k, x]) => `<li class="${state.bumped === k ? 'up' : ''}"><span>${k}</span>
+      <span class="bar" aria-hidden="true"><i style="width:${x}%"></i></span><b>${x}</b></li>`).join('');
+  }
+  function renderBadges(fresh) {
+    $('badges').innerHTML = state.badges.map(b => {
+      const got = b.have >= b.need;
+      return `<div class="badge ${got ? '' : 'locked'} ${fresh === b.id ? 'new' : ''}">
+        <div class="medal" style="background:${b.color}" aria-hidden="true"><svg class="i" viewBox="0 0 24 24">${b.icon}</svg></div>
+        <b>${b.name}</b><span>${b.desc}</span>
+        ${got ? '<span style="color:var(--ok);font-weight:700">יש!</span>' : `<span class="prog" aria-hidden="true"><i style="width:${100 * b.have / b.need}%"></i></span><span>${b.have} מתוך ${b.need}</span>`}</div>`;
+    }).join('');
+  }
+  function renderWall(freshIdx) {
+    $('f-thanks').textContent = state.wall.length;
+    $('wall').innerHTML = [...state.wall].reverse().map(([from, to, why, text], k) => {
+      const idx = state.wall.length - 1 - k;
+      const f = from === ME ? 'את/ה' : from, t = to === ME ? 'לך' : 'ל' + to;
+      return `<li class="note ${to === ME ? 'me-to' : ''} ${idx === freshIdx ? 'fresh' : ''}"><div class="hd">${f} ${t}<span class="tag">${why}</span></div>${text ? esc(text) : ''}</li>`;
+    }).join('');
+  }
+  function renderGive() {
+    const left = MATES.filter(([n]) => !state.givenTo.has(n)).map(([n]) => n);
+    $('todo').hidden = !left.length;
+    $('todo').innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>עוד לא הודית השבוע ל${left.join(' ול')}`;
+    $('who').innerHTML = MATES.map(([n, c]) => `<button type="button" role="radio" aria-checked="${state.to === n}" data-to="${n}">
+      ${state.givenTo.has(n) ? '' : '<span class="dot" aria-hidden="true"></span>'}<span class="av" style="background:${c}" aria-hidden="true">${ini(n)}</span>${n}
+      ${state.givenTo.has(n) ? '' : '<span class="sr-only">(עוד לא הודית השבוע)</span>'}</button>`).join('');
+    $('why').innerHTML = WHY.map(w => `<button type="button" role="radio" aria-checked="${state.why === w}" data-why="${w}">${w}</button>`).join('');
+    $('send').disabled = !(state.to && state.why);
+    document.querySelectorAll('[data-to]').forEach(b => b.onclick = () => { state.to = b.dataset.to; renderGive(); document.querySelector(`[data-to="${state.to}"]`).focus(); });
+    document.querySelectorAll('[data-why]').forEach(b => b.onclick = () => { state.why = b.dataset.why; renderGive(); document.querySelector(`[data-why="${state.why}"]`).focus(); });
+  }
+  $('give').onsubmit = e => {
+    e.preventDefault();
+    if (!state.to || !state.why) return;
+    const to = state.to;
+    state.wall.push([ME, to, state.why, $('msg').value.trim()]);
+    const before = state.parts['הערכה'];
+    state.parts['הערכה'] = Math.min(100, before + 20); state.bumped = 'הערכה';
+    state.givenTo.add(to);
+    const b = state.badges.find(x => x.id === 'thanks'); b.have = state.givenTo.size;
+    const earned = b.have === b.need;
+    state.to = null; state.why = null; $('msg').value = '';
+    renderGive(); renderWall(state.wall.length - 1); renderScore(); renderBadges(earned ? 'thanks' : null);
+    toast(earned ? 'קיבלת את התג "מוקיר/ה"! הודית לכל הצוות השבוע.' : `התודה נשלחה ל${to}. רכיב "הערכה" במדד עלה ל־${state.parts['הערכה']}.`);
+    $('who').querySelector('button').focus();
+  };
+
+  renderScore(); renderBadges(); renderWall(); renderGive();
+</script>
+</body>
+</html>
