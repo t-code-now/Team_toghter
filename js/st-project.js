@@ -1,7 +1,7 @@
 // שלב 4: עבודה בפרויקט – לוח משימות עם משוב מחבר, החלטות "לבד ואז ביחד" וחניון רעיונות
 import { $, esc, avatar, icon } from './ui.js';
 import { STR, CORE, GIFT, membersOf, balanceInfo, sortedStrengths } from './model.js';
-import { backRow } from './student.js';
+import { backRow, nextStep } from './student.js';
 
 const COLS = [
   { id: 'todo', name: 'לעשות', color: '#94A3B8' }, { id: 'doing', name: 'בעבודה', color: '#2563EB' },
@@ -41,7 +41,7 @@ export function view(ctx) {
       ${gifted && b.done >= 3 && b.topShare > 0.7 ? `<div class="nudge" role="status" style="margin-top:10px">${icon('scale', 18)}<span>רוב המשימות שהושלמו אצל אחד מכם. כדאי לחלק את המשימות הבאות כך שכולם יקבלו.</span></div>` : ''}</section>
     ${decisionHtml(ctx)}
     ${gifted ? parkingHtml(ctx) : ''}
-  </div>`;
+  </div>${ctx.stage > 4 ? nextStep(ctx, 'project') : ''}`;
 }
 
 function taskHtml(ctx, t) {

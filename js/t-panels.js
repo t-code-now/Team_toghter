@@ -26,8 +26,9 @@ export function journeyPanel(T) {
       <span class="av" style="background:${s.n < stage ? 'var(--ok)' : s.n === stage ? 'var(--primary)' : '#CBD5E1'}" aria-hidden="true">${s.n < stage ? icon('check', 18) : s.n}</span>
       <div style="flex:1"><b>${s.title}</b><div class="muted" style="font-size:13px">${prog[s.n]}</div></div>
       ${s.n === stage ? '<span class="chip" style="background:var(--primary);color:#fff">פתוח עכשיו</span>' : ''}</li>`).join('')}</ol>
+    ${nextAction(T)}
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
-      ${stage < 6 ? `<button class="btn" type="button" id="stage-next">לפתוח את שלב ${stage + 1}: ${STAGES[stage].title}</button>` : ''}
+      ${stage < 6 ? `<button class="btn ${needsFirst(T) ? 'alt' : ''}" type="button" id="stage-next">לפתוח את שלב ${stage + 1}: ${STAGES[stage].title}</button>` : ''}
       ${stage > 1 ? `<button class="btn alt" type="button" id="stage-prev">לחזור לשלב ${stage - 1}</button>` : ''}</div></section>
   <div style="display:grid;gap:16px">
     <section class="card" aria-labelledby="md-h"><h2 id="md-h">מצב כיתה</h2>
@@ -40,12 +41,33 @@ export function journeyPanel(T) {
         <button class="btn" type="submit">לשמור</button></form></section>
   </div></div>`;
 }
+// מה צריך לפני שפותחים את השלב הבא (למשל צוותים)
+function needsFirst(T) {
+  const d = T.d, stage = d.meta?.stage || 1, hasGroups = Object.keys(d.groups || {}).length > 0;
+  if (stage === 1 && !hasGroups) return { tab: 'groups', text: 'לפני שלב 2 צריך לאשר שיבוץ צוותים. אישור השיבוץ יפתח את שלב 2 אוטומטית.', btn: 'לשיבוץ הצוותים' };
+  if (stage === 2 && !d.game?.active) return { tab: 'game', text: 'בשלב 3 התלמידים משחקים בזוגות. הפעלת המשחק תפתח את שלב 3 אוטומטית.', btn: 'להפעלת המשחק' };
+  if (stage >= 3 && !hasGroups) return { tab: 'groups', text: 'הפרויקט עובד בצוותים, ועוד אין צוותים.', btn: 'לשיבוץ הצוותים' };
+  return null;
+}
+function nextAction(T) {
+  const d = T.d, stage = d.meta?.stage || 1, n = Object.keys(d.students || {}).length, need = needsFirst(T);
+  const keys = d.meta?.mode === 'gifted' ? [...CORE, ...GIFT] : CORE;
+  const diagDone = Object.values(d.profiles || {}).filter(p => keys.every(k => p.scores?.[k] != null)).length;
+  const gameDone = Object.keys(d.results || {}).filter(id => Object.keys(d.results[id] || {}).length).length;
+  const ready = { 1: `${diagDone} מתוך ${n} סיימו את האבחון.`, 2: 'התלמידים מגלים את הצוות והתפקיד שלהם.', 3: `${gameDone} מתוך ${n} סיימו משחק.`,
+    4: 'הצוותים עובדים בלוח. כשהפרויקט מסתיים, פותחים את השיקוף.', 5: 'התלמידים רואים את מדד הצוות ומודים זה לזה.', 6: `${Object.keys(d.challenge || {}).length} מתוך ${n} בחרו אתגר.` }[stage];
+  return `<div class="nudge" style="margin-top:12px;background:var(--primary-soft);color:#1E3A8A;display:grid;gap:8px">
+    <b>הצעד הבא שלך</b><span>${ready}${need ? ' ' + need.text : stage < 6 ? ` כשמוכנים, פותחים את שלב ${stage + 1}.` : ' המסע הושלם. אפשר לשבץ צוותים חדשים לפרויקט הבא.'}</span>
+    ${need ? `<button class="btn sm" type="button" data-gotab="${need.tab}" style="justify-self:start">${need.btn}</button>` : stage === 6 ? '<button class="btn sm" type="button" data-gotab="groups" style="justify-self:start">לשיבוץ לפרויקט הבא</button>' : ''}</div>`;
+}
 export function wireJourney(T) {
   const d = T.d, stage = d.meta?.stage || 1, m = `${T.base}/meta`;
+  document.querySelectorAll('[data-gotab]').forEach(b => b.onclick = () => T.goTab(b.dataset.gotab));
   $('stage-next')?.addEventListener('click', async () => {
-    const next = STAGES[stage];
-    if (!await T.confirm(`לפתוח את שלב ${stage + 1}: ${next.title}?`, 'התלמידים יראו את השלב החדש מיד במסע שלהם.', 'לפתוח')) return;
-    await T.update({ [`${m}/stage`]: stage + 1 }); T.toast(`שלב ${stage + 1} נפתח`);
+    const next = STAGES[stage], need = needsFirst(T);
+    if (need && need.tab === 'groups') { T.toast(need.text); return T.goTab('groups'); }
+    if (!await T.confirm(`לפתוח את שלב ${stage + 1}: ${next.title}?`, need ? need.text + ' אפשר לפתוח גם עכשיו.' : 'התלמידים יראו את השלב החדש מיד במסע שלהם.', 'לפתוח')) return;
+    await T.update({ [`${m}/stage`]: stage + 1 }); T.toast(`שלב ${stage + 1} נפתח. התלמידים רואים אותו עכשיו.`);
   });
   $('stage-prev')?.addEventListener('click', async () => { await T.update({ [`${m}/stage`]: stage - 1 }); T.toast(`חזרנו לשלב ${stage - 1}`); });
   document.querySelectorAll('[data-mode]').forEach(b => b.onclick = async () => { await T.update({ [`${m}/mode`]: b.dataset.mode }); T.focus('mode-' + b.dataset.mode); });
@@ -152,8 +174,9 @@ export function wireGroups(T) {
     });
     // הפלטפורמה מבצעת את הכתיבות לפי הסדר: קודם מחיקה, אחר כך כתיבה
     const del = Object.fromEntries(Object.entries(upd).filter(([, v]) => v === null)), put = Object.fromEntries(Object.entries(upd).filter(([, v]) => v !== null));
+    if ((d.meta?.stage || 1) < 2) put[`${T.base}/meta/stage`] = 2;
     await T.update(del); await T.update(put);
-    S.proposal = null; S.pick = null; T.toast('השיבוץ נשלח. כל תלמיד/ה יגלה את הצוות במסע שלו/ה.');
+    S.proposal = null; S.pick = null; T.toast((d.meta?.stage || 1) < 2 ? 'השיבוץ נשלח ושלב 2 נפתח. התלמידים מגלים עכשיו את הצוות.' : 'השיבוץ נשלח. כל תלמיד/ה יגלה את הצוות במסע שלו/ה.');
   });
 }
 
@@ -167,7 +190,7 @@ export function gamePanel(T) {
       <ul style="margin:0;padding-inline-start:18px;display:grid;gap:4px"><li>רמה: <b>${L.name}</b> (לפי מצב הכיתה): לוח ${L.n}×${L.n}, ${L.shapes} צורות${L.msgLimit ? `, ${L.msgLimit} הודעות למתאר/ת` : ', צ\'אט חופשי'}</li>
         <li>${pairs.length} זוגות${pairs.some(p => p.length === 3) ? ' (אחת שלישייה)' : ''}, ${Object.keys(d.groups || {}).length ? 'מתוך הצוותים' : 'לפי סדר השמות'}</li></ul>
       <button class="btn" type="button" id="game-start" ${ids(d).length < 2 ? 'disabled' : ''}>${icon('play')}להפעיל עכשיו לכל הכיתה</button>
-      ${(d.meta?.stage || 1) < 3 ? '<p class="help">טיפ: כדאי לפתוח את שלב 3 במסע, כדי שהתלמידים יראו את המשחק במפה.</p>' : ''}</section>`;
+      ${(d.meta?.stage || 1) < 3 ? '<p class="help">הפעלת המשחק תפתח את שלב 3 במסע של התלמידים.</p>' : ''}</section>`;
   }
   const rows = Object.entries(g.pairs || {}).map(([pid, p]) => { const pl = d.play?.[pid] || {}, m = Object.entries(p.m).sort((a, b) => a[1] - b[1]).map(([id]) => id), sc = Object.values(pl.scores || {});
     return { pid, m, phase: pl.phase || 'lobby', round: (pl.round || 0) + 1, avg: sc.length ? Math.round(sc.reduce((a, x) => a + x, 0) / sc.length) : null }; });
@@ -185,8 +208,9 @@ export function wireGame(T) {
     const pairs = pairUp(d.groups || {}, ids(d)), id = 'w' + Date.now().toString(36), P = {};
     pairs.forEach((p, i) => { P['p' + i] = { m: Object.fromEntries(p.map((sid, k) => [sid, k])) }; });
     await T.update({ [`${T.base}/play`]: null });
-    await T.update({ [`${T.base}/game`]: { id, level: d.meta?.mode === 'gifted' ? 'gifted' : 'regular', active: true, startedAt: T.ts(), pairs: P } });
-    T.toast('המשחק הופעל. התלמידים רואים אותו בשלב 3.');
+    await T.update({ [`${T.base}/game`]: { id, level: d.meta?.mode === 'gifted' ? 'gifted' : 'regular', active: true, startedAt: T.ts(), pairs: P },
+      ...((d.meta?.stage || 1) < 3 ? { [`${T.base}/meta/stage`]: 3 } : {}) });
+    T.toast((d.meta?.stage || 1) < 3 ? 'המשחק הופעל ושלב 3 נפתח. התלמידים רואים אותו עכשיו.' : 'המשחק הופעל. התלמידים רואים אותו בשלב 3.');
   });
   $('game-stop')?.addEventListener('click', async () => {
     if (!await T.confirm('לסיים את המשחק לכל הכיתה?', 'זוגות שלא סיימו לא יקבלו תוצאה. התוצאות של מי שסיים נשמרות.', 'לסיים')) return;

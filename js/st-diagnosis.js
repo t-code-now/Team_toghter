@@ -1,7 +1,7 @@
 // שלב 1: אבחון חוזקות – אתגרים משוחקים, מבחן כוח־על ופרופיל
 import { $, esc, icon } from './ui.js';
 import { STR, CORE, GIFT, sortedStrengths } from './model.js';
-import { backRow } from './student.js';
+import { backRow, nextStep } from './student.js';
 
 const RESEARCH = { q: 'בלשים! הגינה של השכונה ריקה בבקרים, ומלאה אחר הצהריים. בחר/י עד 3 רמזים שהכי כדאי לבדוק כדי להבין למה.',
   clues: [['מתי נפתחים השערים של הגינה?', 1, 'השלט על השער: פתוח 10:00–20:00. בבוקר הגינה סגורה!'],
@@ -119,7 +119,7 @@ function after(ctx, ks, scores) {
     return `<section class="card" style="text-align:center;display:grid;gap:12px;justify-items:center"><span class="orb" style="background:var(--yellow);width:72px;height:72px;border-radius:22px">${icon('star', 34)}</span>
       <h1 class="stage-h" id="page-h" tabindex="-1">${ok ? `יש לך כוח־על: ${STR[sup].name}!` : `${STR[L.top].name} היא החוזקה המובילה שלך`}</h1>
       <p class="muted">${ok ? 'עברת את האתגר הקשה. בצוות, זה המקום שבו את/ה יכול/ה ללמד אחרים.' : 'האתגר הקשה עוד לא הצליח, וזה בסדר. ננסה שוב אחרי הפרויקט הבא.'}</p>
-      <button class="btn" type="button" id="to-prof">לראות את הפרופיל שלי</button></section>`;
+      <button class="btn" type="button" id="to-prof">לראות את הפרופיל שלי</button></section>` + nextStep(ctx, 'diagnosis');
   }
   const msgs = { research: 'בדקת לפני שהחלטת. ככה חוקרים.', creative: `${L.c.ideas.length} רעיונות בדקה אחת!`, writing: 'סידרת סיפור ונתת לו סוף משלך.', organize: 'תכננת את הסדר לפני שמתחילים.',
     systems: 'חשבת גם על מה שקורה אחר כך.', logic: 'חיפשת את החור בטיעון.', lead: 'חשבת איך לקדם את כל הצוות.' };
@@ -141,7 +141,7 @@ function profile(ctx, scores, p) {
       <p class="muted" style="margin-top:8px">תפקיד שיכול להתאים לך: <b style="color:var(--fg)">${STR[top].role}</b>. המורה מחליט/ה על התפקידים יחד עם הצוות.</p></section>
     <section class="card"><h2>אזורי צמיחה</h2>${grow.map(k => `<div style="display:flex;gap:10px;background:#F8FAFC;border-radius:14px;padding:10px 12px;margin-bottom:8px">${icon('sprout')}
       <span><b>${STR[k].name}</b><br><span class="muted" style="font-size:14px">לא חולשה. מקום שבו שותף/ה עם חוזקה אחרת יכול/ה לעזור לך לגדול.</span></span></div>`).join('')}</section></div>
-  <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap"><button class="btn" type="button" data-go="home">חזרה למסע</button></div>`;
+  ${nextStep(ctx, 'diagnosis')}`;
 }
 
 export function wire(ctx) {

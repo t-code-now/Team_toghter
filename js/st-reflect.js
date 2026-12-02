@@ -1,7 +1,7 @@
 // שלבים 5–6: חיזוקים ושיקוף, ורפלקציה ובחירת אתגר
 import { $, esc, avatar, icon, timeAgo } from './ui.js';
 import { STR, CORE, membersOf, badgesFor, collaborationEdges, sortedStrengths, weekAgo } from './model.js';
-import { backRow } from './student.js';
+import { backRow, nextStep } from './student.js';
 
 const name = (ctx, id) => id === ctx.sid ? 'את/ה' : esc(ctx.d.students?.[id]?.name || '');
 const ring = (v, size = '') => `<div class="ring ${size}"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5" fill="none" stroke="var(--line)" stroke-width="3.5"/>
@@ -47,7 +47,7 @@ export const reflectView = {
         ${wall.length ? `<ul class="thanks">${wall.slice(0, 8).map(x => `<li>${avatar(x.from, d.students?.[x.from]?.name)}<div class="bubble ${x.to === sid ? 'sent' : ''}"><div class="hd">${name(ctx, x.from)} ל${x.to === sid ? 'ך' : name(ctx, x.to)}<span class="tag">${esc(x.tag)}</span><span style="font-weight:400;opacity:.8">${timeAgo(x.at)}</span></div>${x.text ? esc(x.text) : ''}</div></li>`).join('')}</ul>`
           : '<p class="empty">עוד אין תודות בצוות. אפשר להתחיל!</p>'}
         <button class="btn" type="button" data-go="thanks" style="margin-top:10px;width:100%">${icon('heart')}לתת תודה</button></section>
-    </div></div>`;
+    </div></div>${nextStep(ctx, 'reflect')}`;
   },
   wire() {},
 };
@@ -70,7 +70,7 @@ export const challengeView = {
       <span class="orb" style="background:var(--ok);width:72px;height:72px;border-radius:50%">${icon('check', 34)}</span><h2 class="stage-h">המעגל נסגר!</h2>
       <div class="combo" style="width:100%;max-width:520px;background:var(--primary-soft)"><span class="kicker">האתגר שלך</span><b style="font-size:18px">${esc(ch.title)}</b></div>
       <p class="muted">האתגר שלך יופיע אצל המורה במסך השיבוץ לפרויקט הבא, והשיבוץ יתחשב בו.</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn" type="button" data-go="home">חזרה למסע</button><button class="btn alt" type="button" id="redo">לבחור מחדש</button></div></section>`;
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn alt" type="button" id="redo">לבחור מחדש</button></div></section>` + nextStep(ctx, 'challenge');
     L.step ||= 1; L.a ||= {};
     const steps = `<ol style="list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:13px;text-align:center">${['שאלון', 'המראה שלך', 'בחירת אתגר'].map((t, i) =>
       `<li style="color:${i + 1 === L.step ? 'var(--fg);font-weight:700' : 'var(--muted)'}"><span style="display:block;height:6px;border-radius:3px;margin-bottom:6px;background:${i + 1 < L.step ? 'var(--primary-soft)' : i + 1 === L.step ? 'var(--primary)' : 'var(--line)'}"></span>${t}</li>`).join('')}</ol>`;

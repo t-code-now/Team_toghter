@@ -1,7 +1,7 @@
 // אפליקציית התלמיד: כניסה, מפת המסע (6 תחנות), ומעבר בין השלבים
 import { getStore, isDemo } from './store.js';
 import { $, esc, avatar, icon, toast, timeAgo, weekAgo, codeBoxes } from './ui.js';
-import { STAGES, STR, membersOf, teamScore } from './model.js';
+import { STAGES, STR, CORE, GIFT, membersOf, teamScore } from './model.js';
 import * as Diagnosis from './st-diagnosis.js';
 import * as Game from './st-game.js';
 import * as Project from './st-project.js';
@@ -79,7 +79,9 @@ function start(code, sid) {
   // מידע בסיסי + ביטול מיידי אם הקוד אופס
   ctx.subs.base = store.watchStudent(code, sid, data => {
     if (!data) { toast('הקוד שלך כבר לא פעיל. אפשר לקבל קוד חדש מהמורה.'); return leave(); }
+    const before = ctx.d.meta ? (ctx.d.meta.stage || 1) : null, after = data.meta?.stage || 1;
     Object.assign(ctx.d, data); syncSubs(); scheduleRender();
+    if (before && after > before) toast(`נפתח שלב חדש במסע: ${STAGES[after - 1].title}!`);
   });
   const watch = (k, path) => { ctx.subs[k] = store.watch(path, v => { ctx.d[k] = v; syncSubs(); scheduleRender(); }); };
   watch('profile', `${base}/profiles/${sid}`); watch('groupOf', `${base}/groupOf`); watch('groups', `${base}/groups`);
@@ -161,15 +163,47 @@ export const backRow = (title, kicker) => `<div class="back-row"><button class="
   <div>${kicker ? `<div class="kicker">${esc(kicker)}</div>` : ''}<h1 class="stage-h" id="page-h" tabindex="-1">${title}</h1></div>`;
 
 // ---------------- מפת המסע ----------------
+// האם התלמיד/ה כבר ראה/תה את חשיפת הצוות (נשמר במכשיר)
+const seenKey = c => `tp-seen-${c.code}-${c.gid}`;
+function seenGroup(c) { try { return localStorage.getItem(seenKey(c)) === '1'; } catch { return true; } }
+// האם התלמיד/ה סיים/ה את התחנה (בלי קשר לשלב של הכיתה)
+export function personalDone(c, key) {
+  const d = c.d, keys = (d.meta?.mode === 'gifted') ? [...CORE, ...GIFT] : CORE;
+  switch (key) {
+    case 'diagnosis': return keys.every(k => d.profile?.scores?.[k] != null) && !!d.profile?.sup;
+    case 'group': return !!c.group && seenGroup(c);
+    case 'game': return Object.keys(d.myResults || {}).length > 0;
+    case 'project': return (c.stage || 1) > 4;
+    case 'reflect': return (c.stage || 1) > 5;
+    case 'challenge': return !!d.challenge;
+  }
+  return false;
+}
 function stationState(s) {
   const st = ctx.stage;
-  return s.n < st ? 'done' : s.n === st ? 'now' : 'locked';
+  if (s.n > st) return 'locked';
+  if (s.n === st) return 'now';
+  return personalDone(ctx, s.key) ? 'done' : 'todo';
+}
+// כרטיס "הצעד הבא" בסוף כל שלב: לאן ממשיכים, או למה מחכים
+export function nextStep(c, key) {
+  const i = STAGES.findIndex(s => s.key === key), next = STAGES[i + 1], done = personalDone(c, key);
+  if (!next) return `<section class="card now-card" style="background:linear-gradient(135deg,#ECFDF5,#fff)"><span class="big-ic" style="background:var(--ok)" aria-hidden="true">${icon('star')}</span>
+    <div><div class="kicker">סוף המסע</div><h2>סיימת את כל המסע!</h2><p class="muted">בפרויקט הבא נתחיל מחדש, עם הצוות החדש והאתגר שבחרת.</p></div>
+    <button class="btn" type="button" data-go="home">למפת המסע</button></section>`;
+  if (next.n <= c.stage) return `<section class="card now-card"><span class="big-ic" aria-hidden="true">${icon(STAGE_ICON[next.key])}</span>
+    <div><div class="kicker">הצעד הבא · שלב ${next.n}</div><h2>${next.title}</h2><p class="muted">${next.desc}</p></div>
+    <button class="btn" type="button" data-go="${next.key}">ממשיכים ${icon('next')}</button></section>`;
+  return `<section class="card now-card" style="background:#F8FAFC;box-shadow:none"><span class="big-ic" style="background:#CBD5E1" aria-hidden="true">${icon('lock')}</span>
+    <div><div class="kicker">${done ? 'סיימת את השלב הזה!' : 'הצעד הבא'} · שלב ${next.n}</div><h2>${next.title}</h2>
+      <p class="muted">${done ? 'המורה יפתח/תפתח את השלב הבא כשכל הכיתה תהיה מוכנה. ' : ''}כשהשלב ייפתח, הוא יופיע כאן ובמפת המסע מיד, בלי לרענן.</p></div>
+    <button class="btn alt" type="button" data-go="home">למפת המסע</button></section>`;
 }
 function nowInfo(s) {
   const { d, sid } = ctx;
   switch (s.key) {
     case 'diagnosis': return d.profile ? ['הפרופיל שלך מוכן!', 'לראות את הפרופיל'] : ['אתגרים קצרים, בלי ציון. בסוף מקבלים פרופיל חוזקות.', 'בואו נתחיל'];
-    case 'group': return ctx.group ? ['הצוות שלך מחכה לך.', 'לגלות את הצוות'] : ['המורה מרכיב/ה את הקבוצות. עוד רגע תגלה/תגלי עם מי עובדים.', 'לבדוק'];
+    case 'group': return ctx.group ? ['הצוות שלך מוכן! בואו לגלות עם מי עובדים ומה התפקיד שלך.', 'לגלות את הצוות'] : ['המורה מרכיב/ה את הקבוצות. עוד רגע תגלה/תגלי עם מי עובדים.', 'לבדוק'];
     case 'game': return d.game?.active ? ['משחק החימום פתוח. השותף/ה שלך כבר כאן?', 'למשחק'] : ['המורה יפעיל/תפעיל את המשחק בתחילת השיעור.', 'לראות'];
     case 'project': return [`${Object.values(d.tasks || {}).filter(t => t.owner === sid && t.col !== 'done').length} משימות פתוחות שלך בלוח.`, 'ללוח המשימות'];
     case 'reflect': return ['מה הצוות עשה, שלא הייתם עושים לבד?', 'לראות'];
@@ -178,7 +212,10 @@ function nowInfo(s) {
   return ['', ''];
 }
 function homeView() {
-  const { d } = ctx, cur = STAGES.find(s => s.n === ctx.stage) || STAGES[0], [txt, cta] = nowInfo(cur), proj = d.meta?.project;
+  const { d } = ctx, proj = d.meta?.project;
+  // התחנה הראשונה שעוד לא הושלמה (עד השלב של הכיתה) – לשם מכוונים
+  const open = STAGES.filter(s => s.n <= ctx.stage), cur = open.find(s => !personalDone(ctx, s.key) && s.n < ctx.stage) || STAGES.find(s => s.n === ctx.stage) || STAGES[0];
+  const [txt, cta] = nowInfo(cur), waiting = cur.n === ctx.stage && personalDone(ctx, cur.key) && cur.n < 6;
   const mates = membersOf(ctx.group);
   return `
   <div class="journey-hero"><div>
@@ -188,16 +225,21 @@ function homeView() {
   <section class="card" aria-labelledby="map-h">
     <h2 id="map-h">${icon('map')}המסע של הצוות <span class="side">שלב ${cur.n} מתוך 6</span></h2>
     <ol class="journey">${STAGES.map(s => { const st = stationState(s);
-      return `<li class="station ${st}"><button type="button" ${st === 'locked' ? 'disabled' : `data-go="${s.key}"`} aria-label="${s.n}. ${s.title}: ${st === 'done' ? 'הושלם' : st === 'now' ? 'השלב הנוכחי' : 'נפתח בהמשך'}">
+      return `<li class="station ${st}"><button type="button" ${st === 'locked' ? 'disabled' : `data-go="${s.key}"`} aria-label="${s.n}. ${s.title}: ${{ done: 'הושלם', now: 'השלב הנוכחי', todo: 'פתוח, עוד לא הושלם', locked: 'נפתח בהמשך' }[st]}">
         ${st === 'now' ? '<span class="here" aria-hidden="true">את/ה כאן</span>' : ''}
         <span class="node" aria-hidden="true">${st === 'done' ? icon('check') : st === 'locked' ? icon('lock') : icon(STAGE_ICON[s.key])}</span>
-        <span class="t">${s.title}</span><span class="s">${st === 'locked' ? 'המורה יפתח/תפתח' : s.short}</span></button></li>`; }).join('')}</ol>
+        <span class="t">${s.title}</span><span class="s">${st === 'locked' ? 'המורה יפתח/תפתח' : st === 'todo' ? 'עוד לא הושלם' : st === 'now' && personalDone(ctx, s.key) ? 'הושלם ✓' : s.short}</span></button></li>`; }).join('')}</ol>
   </section>
-  <section class="card now-card" aria-labelledby="now-h">
+  ${waiting ? `<section class="card now-card" aria-labelledby="now-h" style="background:linear-gradient(135deg,#ECFDF5,#fff)">
+    <span class="big-ic" style="background:var(--ok)" aria-hidden="true">${icon('check')}</span>
+    <div><div class="kicker">סיימת את שלב ${cur.n}: ${cur.title}</div><h2 id="now-h">הבא בתור: ${STAGES[cur.n].title}</h2>
+      <p class="muted">המורה יפתח/תפתח את השלב הבא כשכל הכיתה תהיה מוכנה. כשזה יקרה, תופיע הודעה והמפה תתעדכן מיד.</p></div>
+    <button class="btn alt" type="button" data-go="${cur.key}">${cur.key === 'diagnosis' ? 'לפרופיל שלי' : 'לחזור לשלב'}</button>
+  </section>` : `<section class="card now-card" aria-labelledby="now-h">
     <span class="big-ic" aria-hidden="true">${icon(STAGE_ICON[cur.key])}</span>
-    <div><div class="kicker">עכשיו · שלב ${cur.n}</div><h2 id="now-h">${cur.title}</h2><p class="muted">${esc(txt)}</p></div>
+    <div><div class="kicker">${cur.n < ctx.stage ? 'עוד לא סיימת' : 'עכשיו'} · שלב ${cur.n}</div><h2 id="now-h">${cur.title}</h2><p class="muted">${esc(txt)}</p></div>
     <button class="btn" type="button" data-go="${cur.key}">${cta} ${icon('next')}</button>
-  </section>
+  </section>`}
   <div class="grid2">
     ${ctx.group ? `<section class="card" aria-labelledby="team-h"><h2 id="team-h">${icon('users')}צוות ${esc(ctx.group.name)}
         ${ctx.team?.parts.length ? `<span class="side">מדד: <b>${ctx.team.score}</b> · ${ctx.team.level}</span>` : ''}</h2>
@@ -224,8 +266,8 @@ function groupView() {
   if (!group) return backRow('הצוות שלי', 'שלב 2') + `<section class="card reveal"><span class="orb" style="background:var(--primary);width:72px;height:72px;border-radius:22px">${icon('users', 34)}</span>
     <h2 class="stage-h" style="font-size:24px">המורה מרכיב/ה את הקבוצות</h2><p class="muted">כשהקבוצות יהיו מוכנות, הצוות שלך יופיע כאן מיד.</p></section>`;
   const ids = membersOf(group), roles = ids.map(id => group.members[id]), covered = [...new Set(roles)].filter(k => STR[k]);
-  const seen = sessionStorage.getItem('seen-' + ctx.gid); const anim = !seen && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  try { sessionStorage.setItem('seen-' + ctx.gid, '1'); } catch { /* ignore */ }
+  const anim = !seenGroup(ctx) && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try { localStorage.setItem(seenKey(ctx), '1'); } catch { /* ignore */ }
   const myRole = STR[group.members[ctx.sid]];
   return backRow('הצוות שלי', 'שלב 2') + `
   <section class="card reveal ${anim ? 'anim' : ''}" aria-labelledby="tn">
@@ -235,7 +277,7 @@ function groupView() {
       <p class="muted" style="margin-top:6px">כל אחד מביא חוזקה אחרת. ביחד יש לכם את כל מה שצריך.</p></div>
     ${myRole ? `<div class="superpower" style="text-align:right;width:100%;max-width:480px"><span class="orb" style="background:${myRole.color}">${icon(myRole.icon)}</span>
       <div><div class="kicker">התפקיד שלך</div><b style="font-family:var(--head);font-size:20px">${myRole.role}</b><div style="font-size:14px">${myRole.team}.</div></div></div>` : ''}
-  </section>`;
+  </section>` + nextStep(ctx, 'group');
 }
 function wireGroup() {}
 
