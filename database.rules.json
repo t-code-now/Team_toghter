@@ -1,0 +1,76 @@
+{
+  "rules": {
+    "teacherIndex": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'"
+      }
+    },
+    "classes": {
+      "$code": {
+        ".read": "auth != null && root.child('classes').child($code).child('teachers').child(auth.uid).val() === true",
+        ".write": "auth != null && root.child('classes').child($code).child('teachers').child(auth.uid).val() === true",
+        "meta": {
+          ".read": "auth != null",
+          ".write": "auth != null && !data.exists() && auth.token.firebase.sign_in_provider !== 'anonymous' && newData.parent().child('teachers').child(auth.uid).val() === true",
+          ".validate": "newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 40"
+        },
+        "teachers": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && !root.child('classes').child($code).child('meta').exists()",
+            ".validate": "newData.val() === true"
+          }
+        },
+        "content": {
+          ".read": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val()",
+          ".write": "auth != null && !data.exists() && newData.parent().child('teachers').child(auth.uid).val() === true && !root.child('classes').child($code).child('meta').exists()"
+        },
+        "students": {
+          ".read": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val()",
+          "$sid": {
+            ".validate": "newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 30"
+          }
+        },
+        "pins": {
+          "$sid": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}$/)"
+          }
+        },
+        "pinIndex": {
+          "$pin": {
+            ".read": "auth != null",
+            ".validate": "newData.isString() && $pin.matches(/^[0-9]{4}$/)"
+          }
+        },
+        "sessions": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['sid', 'pin']) && newData.child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(newData.child('pin').val()).val() === newData.child('sid').val()"
+          }
+        },
+        "inbox": {
+          "$to": {
+            ".read": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() === $to",
+            "$tid": {
+              ".write": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && !data.exists() && root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() === newData.child('from').val()",
+              ".validate": "newData.hasChildren(['id', 'from', 'to', 'tag', 'at']) && newData.child('id').val() === $tid && newData.child('to').val() === $to && newData.child('from').val() !== $to && root.child('classes').child($code).child('students').child($to).exists() && newData.child('tag').isString() && newData.child('tag').val().length <= 40 && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 140)) && newData.child('at').val() <= now && root.child('classes').child($code).child('students').child(newData.child('from').val()).exists()"
+            }
+          }
+        },
+        "outbox": {
+          "$from": {
+            ".read": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() === $from",
+            "$tid": {
+              ".write": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() && !data.exists() && root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val() === $from",
+              ".validate": "newData.child('id').val() === $tid && newData.child('from').val() === $from && newData.parent().parent().parent().child('inbox').child(newData.child('to').val()).child($tid).exists()"
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}
