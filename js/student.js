@@ -1,10 +1,16 @@
-// אפליקציית התלמיד: כניסה עם קוד כיתה + קוד אישי, ומסך בית עם תודות
+// אפליקציית התלמיד: כניסה, מפת המסע (6 תחנות), ומעבר בין השלבים
 import { getStore, isDemo } from './store.js';
 import { $, esc, avatar, icon, toast, timeAgo, weekAgo, codeBoxes } from './ui.js';
+import { STAGES, STR, membersOf, teamScore } from './model.js';
+import * as Diagnosis from './st-diagnosis.js';
+import * as Game from './st-game.js';
+import * as Project from './st-project.js';
+import * as Reflect from './st-reflect.js';
 
 const app = $('app');
-const state = { code: null, sid: null, data: null, to: null, tag: null, filter: '', unsub: null };
-let store;
+let store, ctx = null;
+const VIEWS = { diagnosis: Diagnosis, game: Game, project: Project, reflect: Reflect.reflectView, challenge: Reflect.challengeView };
+const STAGE_ICON = { diagnosis: 'search', group: 'users', game: 'eyeoff', project: 'board', reflect: 'heart', challenge: 'flag' };
 
 init();
 async function init() {
@@ -12,7 +18,7 @@ async function init() {
   app.innerHTML = '<div class="center"><p class="muted">טוען…</p></div>';
   try { store = await getStore(); } catch (e) { return fatal(e); }
   const saved = await store.restoreStudent().catch(() => null);
-  if (saved) openHome(saved.code, saved.sid); else renderJoin();
+  if (saved) start(saved.code, saved.sid); else renderJoin();
 }
 function fatal(e) {
   console.error(e);
@@ -60,104 +66,219 @@ function renderJoin() {
     const me = await store.studentJoin(code, pin.value).catch(err => { console.error(err); return null; });
     $('pin-go').disabled = false;
     if (!me) { setMsg('pin-msg', 'pin-codes', 'הקוד האישי לא נכון. אם שכחת אותו, המורה יכול/ה לעזור.'); pin.focus(); return; }
-    openHome(code, me.sid);
+    start(code, me.sid);
   };
   cls.focus();
 }
 
-// ---------------- בית ----------------
-function openHome(code, sid) {
-  Object.assign(state, { code, sid, to: null, tag: null, filter: '' });
-  state.unsub?.();
-  state.unsub = store.watchStudent(code, sid, data => {
+// ---------------- טעינת נתונים חיה ----------------
+function start(code, sid) {
+  const base = `classes/${code}`;
+  ctx = { store, code, sid, base, d: { mates: {} }, view: 'home', local: {}, subs: {}, first: true,
+    go, rerender: scheduleRender, toast, ts: () => store.ts(), key: () => store.key(), update: map => store.update(map) };
+  // מידע בסיסי + ביטול מיידי אם הקוד אופס
+  ctx.subs.base = store.watchStudent(code, sid, data => {
     if (!data) { toast('הקוד שלך כבר לא פעיל. אפשר לקבל קוד חדש מהמורה.'); return leave(); }
-    const first = !state.data; state.data = data; renderHome(first);
+    Object.assign(ctx.d, data); syncSubs(); scheduleRender();
+  });
+  const watch = (k, path) => { ctx.subs[k] = store.watch(path, v => { ctx.d[k] = v; syncSubs(); scheduleRender(); }); };
+  watch('profile', `${base}/profiles/${sid}`); watch('groupOf', `${base}/groupOf`); watch('groups', `${base}/groups`);
+  watch('game', `${base}/game`); watch('challenge', `${base}/challenge/${sid}`); watch('reflection', `${base}/reflection/${sid}`);
+  watch('note', `${base}/notes/${sid}`); watch('myResults', `${base}/results/${sid}`);
+}
+// מנויים שתלויים בקבוצה ובזוג במשחק
+function syncSubs() {
+  if (!ctx) return;
+  const { d, base, sid } = ctx, gid = d.groupOf?.[sid] || null;
+  const need = {};
+  if (gid) {
+    need.tasks = `${base}/tasks/${gid}`; need.decisions = `${base}/decisions/${gid}`; need.parking = `${base}/parking/${gid}`;
+    membersOf(d.groups?.[gid]).filter(id => id !== sid).forEach(id => { need['mi:' + id] = `${base}/inbox/${id}`; need['mr:' + id] = `${base}/results/${id}`; });
+  }
+  const pid = Object.entries(d.game?.pairs || {}).find(([, p]) => p.m?.[sid] != null)?.[0];
+  if (d.game?.active && pid) need.play = `${base}/play/${pid}`;
+  Object.keys(ctx.subs).filter(k => k.startsWith('dyn:')).forEach(k => {
+    const name = k.slice(4); if (need[name] !== ctx.subs[k].path) { ctx.subs[k].un(); delete ctx.subs[k]; if (name.startsWith('m')) delete d.mates[name]; else d[name] = null; }
+  });
+  Object.entries(need).forEach(([name, path]) => {
+    if (ctx.subs['dyn:' + name]) return;
+    const un = store.watch(path, v => { if (name.includes(':')) d.mates[name] = v; else d[name] = v; scheduleRender(); });
+    ctx.subs['dyn:' + name] = { path, un };
   });
 }
-async function leave() { state.unsub?.(); state.unsub = null; state.data = null; await store.studentLeave(); renderJoin(); }
+async function leave() {
+  if (ctx) Object.values(ctx.subs).forEach(s => (typeof s === 'function' ? s() : s.un()));
+  ctx = null; await store.studentLeave(); renderJoin();
+}
 
-function renderHome(first) {
-  const d = state.data, me = d.students[state.sid], name = me.name;
-  const active = document.activeElement?.id;
-  const inbox = Object.values(d.inbox || {}).sort((a, b) => b.at - a.at);
-  const outbox = Object.values(d.outbox || {}).sort((a, b) => b.at - a.at);
-  const nameOf = id => d.students[id]?.name || 'חבר/ה לשעבר';
-  const sentWeek = outbox.filter(x => x.at > weekAgo()).length;
-  app.innerHTML = `
-  <header class="topbar"><div class="topbar-in">
-    <div class="logo" style="font-size:24px">צוות<span>+</span></div>
+// נתונים נגזרים שכל המסכים משתמשים בהם
+function derive() {
+  const { d, sid } = ctx, gid = d.groupOf?.[sid] || null, group = gid ? d.groups?.[gid] : null;
+  const ids = membersOf(group), mateRes = {}, mateInbox = {};
+  ids.forEach(id => { mateRes[id] = id === sid ? (d.myResults || {}) : (d.mates['mr:' + id] || {}); mateInbox[id] = id === sid ? (d.inbox || {}) : (d.mates['mi:' + id] || {}); });
+  Object.assign(ctx, { gid, group, mode: d.meta?.mode || 'regular', stage: d.meta?.stage || 1, me: d.students?.[sid],
+    team: group ? teamScore({ group, tasks: d.tasks || {}, decisions: d.decisions || {}, results: mateRes, inbox: mateInbox }) : null, mateInbox, mateRes });
+}
+
+let renderQueued = false;
+function scheduleRender(focusId) {
+  if (focusId) ctx.focusId = focusId;
+  if (renderQueued) return; renderQueued = true;
+  queueMicrotask(() => { renderQueued = false; if (ctx?.d?.meta && ctx.d.students) render(); });
+}
+function go(view) { ctx.view = view; ctx.local = {}; ctx.first = true; render(); window.scrollTo({ top: 0 }); }
+
+function render() {
+  derive();
+  const keep = ctx.focusId || document.activeElement?.id, caret = document.activeElement?.selectionStart;
+  const v = ctx.view;
+  let body;
+  if (v === 'home') body = homeView();
+  else if (v === 'thanks') body = thanksView();
+  else if (v === 'group') body = groupView();
+  else body = VIEWS[v].view(ctx);
+  app.innerHTML = topbar() + `<main class="page">${body}</main>`;
+  wireTop();
+  if (v === 'home') wireHome(); else if (v === 'thanks') wireThanks(); else if (v === 'group') wireGroup(); else VIEWS[v].wire(ctx);
+  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+  if (ctx.first) { ctx.first = false; $('page-h')?.focus(); }
+  else if (keep && $(keep)) { const el = $(keep); el.focus(); if (caret != null && el.setSelectionRange && /^(text|search|)$/.test(el.type || '')) try { el.setSelectionRange(caret, caret); } catch { /* ignore */ } }
+  ctx.focusId = null;
+}
+
+function topbar() {
+  const { d, sid } = ctx, unread = Object.values(d.inbox || {}).filter(x => x.at > weekAgo()).length;
+  return `<header class="topbar"><div class="topbar-in">
+    <button class="btn-ghost logo" style="font-size:24px;padding:0 4px" type="button" data-go="home" aria-label="למסע שלי">צוות<span>+</span></button>
     <span class="muted">${esc(d.meta?.name || '')}</span><span class="spacer"></span>
-    ${avatar(state.sid, name)}<span>${esc(name)}</span>
+    <button class="btn-ghost" type="button" data-go="thanks">${icon('heart', 18)}תודות${unread ? ` <span class="chip" style="background:var(--pink-soft);color:var(--pink-ink)">${unread}</span>` : ''}</button>
+    ${avatar(sid, ctx.me?.name)}<span>${esc(ctx.me?.name || '')}</span>
     <button class="btn-ghost" type="button" id="logout">${icon('out', 18)}יציאה</button>
-  </div></header>
-  <main class="page">
-    <div><h1 class="hello" id="hello" tabindex="-1">היי ${esc(name)}!</h1>
-      ${d.content?.welcome ? `<p class="muted" style="margin-top:4px;max-width:680px">${esc(d.content.welcome)}</p>` : ''}</div>
-    <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));align-items:start">
-      <section class="card" aria-labelledby="give-h">
-        <h2 id="give-h" tabindex="-1">${icon('heart')}לתת תודה <span class="side">${sentWeek ? `שלחת ${sentWeek} השבוע` : 'עוד לא שלחת תודה השבוע'}</span></h2>
-        <form id="give" style="display:grid;gap:14px">${giveForm(d)}</form>
-      </section>
-      <div style="display:grid;gap:16px">
-        <section class="card" aria-labelledby="in-h">
-          <h2 id="in-h">תודות שקיבלת</h2>
-          ${inbox.length ? `<ul class="thanks">${inbox.map(x => `<li>${avatar(x.from, nameOf(x.from))}<div class="bubble">
-            <div class="hd">${esc(nameOf(x.from))}<span class="tag">${esc(x.tag)}</span><span style="font-weight:400;opacity:.8">${timeAgo(x.at)}</span></div>${x.text ? esc(x.text) : ''}</div></li>`).join('')}</ul>`
-            : '<p class="empty">עוד אין תודות. הן יגיעו כשתעבדו יחד.</p>'}
-        </section>
-        <section class="card" aria-labelledby="out-h">
-          <h2 id="out-h">תודות ששלחת</h2>
-          ${outbox.length ? `<ul class="thanks">${outbox.slice(0, 5).map(x => `<li>${avatar(x.to, nameOf(x.to))}<div class="bubble sent">
-            <div class="hd">ל${esc(nameOf(x.to))}<span class="tag">${esc(x.tag)}</span><span style="font-weight:400;opacity:.8">${timeAgo(x.at)}</span></div>${x.text ? esc(x.text) : ''}</div></li>`).join('')}</ul>`
-            : '<p class="empty">כשתשלח/י תודה, היא תופיע כאן.</p>'}
-        </section>
-        <section class="card" aria-labelledby="soon-h" style="background:#F8FAFC;box-shadow:none">
-          <h2 id="soon-h">${icon('sprout')}בקרוב</h2>
-          <p class="muted">אבחון החוזקות, משחקי חימום בזוגות ועבודה בצוותים. המורה יפתח/תפתח אותם בהמשך.</p>
-        </section>
-      </div>
-    </div>
-  </main>`;
-  wireHome();
-  if (first) $('hello').focus();
-  else if (active && $(active)) $(active).focus();
+  </div></header>`;
 }
+function wireTop() { $('logout').onclick = leave; }
+export const backRow = (title, kicker) => `<div class="back-row"><button class="btn-ghost" type="button" data-go="home">${icon('back', 18)}למסע</button></div>
+  <div>${kicker ? `<div class="kicker">${esc(kicker)}</div>` : ''}<h1 class="stage-h" id="page-h" tabindex="-1">${title}</h1></div>`;
 
-function giveForm(d) {
-  const mates = Object.entries(d.students).filter(([id]) => id !== state.sid).sort((a, b) => a[1].name.localeCompare(b[1].name, 'he'));
-  if (!mates.length) return '<p class="empty">עוד אין בני כיתה נוספים.</p>';
-  const f = state.filter.trim(), shown = f ? mates.filter(([, s]) => s.name.includes(f)) : mates;
-  const tags = d.content?.tags?.length ? d.content.tags : [];
+// ---------------- מפת המסע ----------------
+function stationState(s) {
+  const st = ctx.stage;
+  return s.n < st ? 'done' : s.n === st ? 'now' : 'locked';
+}
+function nowInfo(s) {
+  const { d, sid } = ctx;
+  switch (s.key) {
+    case 'diagnosis': return d.profile ? ['הפרופיל שלך מוכן!', 'לראות את הפרופיל'] : ['אתגרים קצרים, בלי ציון. בסוף מקבלים פרופיל חוזקות.', 'בואו נתחיל'];
+    case 'group': return ctx.group ? ['הצוות שלך מחכה לך.', 'לגלות את הצוות'] : ['המורה מרכיב/ה את הקבוצות. עוד רגע תגלה/תגלי עם מי עובדים.', 'לבדוק'];
+    case 'game': return d.game?.active ? ['משחק החימום פתוח. השותף/ה שלך כבר כאן?', 'למשחק'] : ['המורה יפעיל/תפעיל את המשחק בתחילת השיעור.', 'לראות'];
+    case 'project': return [`${Object.values(d.tasks || {}).filter(t => t.owner === sid && t.col !== 'done').length} משימות פתוחות שלך בלוח.`, 'ללוח המשימות'];
+    case 'reflect': return ['מה הצוות עשה, שלא הייתם עושים לבד?', 'לראות'];
+    case 'challenge': return d.challenge ? ['בחרת אתגר לפרויקט הבא.', 'לראות'] : ['3 שאלות קצרות ובחירת אתגר לפרויקט הבא.', 'להתחיל'];
+  }
+  return ['', ''];
+}
+function homeView() {
+  const { d } = ctx, cur = STAGES.find(s => s.n === ctx.stage) || STAGES[0], [txt, cta] = nowInfo(cur), proj = d.meta?.project;
+  const mates = membersOf(ctx.group);
   return `
-    <fieldset style="border:0;padding:0;margin:0"><legend class="lbl" id="to-l">למי?</legend>
-      ${mates.length > 12 ? `<label class="sr-only" for="q">חיפוש לפי שם</label><input class="field" id="q" placeholder="חיפוש לפי שם" value="${esc(state.filter)}" style="margin-bottom:8px" autocomplete="off">` : ''}
-      <div class="pick-grid" role="radiogroup" aria-labelledby="to-l">${shown.map(([id, s]) =>
-        `<button type="button" class="pick" role="radio" aria-checked="${state.to === id}" data-to="${id}" id="to-${id}">${avatar(id, s.name)}${esc(s.name)}</button>`).join('') || '<p class="muted">לא נמצא</p>'}</div>
-    </fieldset>
-    <fieldset style="border:0;padding:0;margin:0"><legend class="lbl" id="tag-l">על מה?</legend>
-      <div class="tags" role="radiogroup" aria-labelledby="tag-l">${tags.map((t, i) => `<button type="button" role="radio" aria-checked="${state.tag === t}" data-tag="${i}" id="tag-${i}">${esc(t)}</button>`).join('')}</div>
-    </fieldset>
-    <div><label class="lbl" for="msg">במילים שלך <span class="muted" style="font-weight:400">(לא חובה)</span></label>
-      <textarea class="field" id="msg" rows="2" maxlength="140" placeholder="למשל: בלי הרעיון שלך לא היינו…">${esc(state.msg || '')}</textarea></div>
-    <button class="btn" type="submit" id="send" ${state.to && state.tag ? '' : 'disabled'}>${icon('heart')}לשלוח תודה</button>`;
+  <div class="journey-hero"><div>
+    <div class="kicker">${proj?.name ? `${esc(proj.name)}${proj.week ? ` · שבוע ${proj.week}${proj.weeks ? ` מתוך ${proj.weeks}` : ''}` : ''}` : 'המסע שלי'}</div>
+    <h1 class="hello" id="page-h" tabindex="-1">היי ${esc(ctx.me?.name || '')}!</h1>
+    ${d.content?.welcome ? `<p class="muted" style="max-width:640px">${esc(d.content.welcome)}</p>` : ''}</div></div>
+  <section class="card" aria-labelledby="map-h">
+    <h2 id="map-h">${icon('map')}המסע של הצוות <span class="side">שלב ${cur.n} מתוך 6</span></h2>
+    <ol class="journey">${STAGES.map(s => { const st = stationState(s);
+      return `<li class="station ${st}"><button type="button" ${st === 'locked' ? 'disabled' : `data-go="${s.key}"`} aria-label="${s.n}. ${s.title}: ${st === 'done' ? 'הושלם' : st === 'now' ? 'השלב הנוכחי' : 'נפתח בהמשך'}">
+        ${st === 'now' ? '<span class="here" aria-hidden="true">את/ה כאן</span>' : ''}
+        <span class="node" aria-hidden="true">${st === 'done' ? icon('check') : st === 'locked' ? icon('lock') : icon(STAGE_ICON[s.key])}</span>
+        <span class="t">${s.title}</span><span class="s">${st === 'locked' ? 'המורה יפתח/תפתח' : s.short}</span></button></li>`; }).join('')}</ol>
+  </section>
+  <section class="card now-card" aria-labelledby="now-h">
+    <span class="big-ic" aria-hidden="true">${icon(STAGE_ICON[cur.key])}</span>
+    <div><div class="kicker">עכשיו · שלב ${cur.n}</div><h2 id="now-h">${cur.title}</h2><p class="muted">${esc(txt)}</p></div>
+    <button class="btn" type="button" data-go="${cur.key}">${cta} ${icon('next')}</button>
+  </section>
+  <div class="grid2">
+    ${ctx.group ? `<section class="card" aria-labelledby="team-h"><h2 id="team-h">${icon('users')}צוות ${esc(ctx.group.name)}
+        ${ctx.team?.parts.length ? `<span class="side">מדד: <b>${ctx.team.score}</b> · ${ctx.team.level}</span>` : ''}</h2>
+      <ul class="mates">${mates.map(id => mateLi(id)).join('')}</ul></section>` : ''}
+    <section class="card" aria-labelledby="th-h"><h2 id="th-h">${icon('heart')}תודות אחרונות</h2>
+      ${recentThanks()}<button class="btn-ghost" type="button" data-go="thanks" style="margin-top:8px">לתת תודה ${icon('next', 16)}</button></section>
+  </div>`;
 }
+export function mateLi(id) {
+  const { d, sid, group } = ctx, role = group?.members?.[id], s = STR[role];
+  return `<li class="mate ${id === sid ? 'me' : ''}">${avatar(id, d.students?.[id]?.name)}<div><b>${id === sid ? 'את/ה' : esc(d.students?.[id]?.name || '')}</b>
+    <div class="rl">${s ? `${s.role} · ${s.name}` : ''}</div></div>${s ? `<span class="str-chip" style="margin-inline-start:auto;background:${s.soft};color:${s.ink}"><span class="d" style="background:${s.color}">${icon(s.icon)}</span>${s.name}</span>` : ''}</li>`;
+}
+function recentThanks() {
+  const { d } = ctx, list = Object.values(d.inbox || {}).sort((a, b) => b.at - a.at).slice(0, 2);
+  return list.length ? `<ul class="thanks">${list.map(x => `<li>${avatar(x.from, d.students?.[x.from]?.name)}<div class="bubble"><div class="hd">${esc(d.students?.[x.from]?.name || '')}<span class="tag">${esc(x.tag)}</span></div>${x.text ? esc(x.text) : ''}</div></li>`).join('')}</ul>`
+    : '<p class="empty">עוד אין תודות. הן יגיעו כשתעבדו יחד.</p>';
+}
+function wireHome() {}
 
-function wireHome() {
-  $('logout').onclick = leave;
-  const rerender = focusId => { renderHome(false); if (focusId) $(focusId)?.focus(); };
-  document.querySelectorAll('[data-to]').forEach(b => b.onclick = () => { state.to = b.dataset.to; rerender('to-' + state.to); });
-  document.querySelectorAll('[data-tag]').forEach(b => b.onclick = () => { state.tag = state.data.content.tags[+b.dataset.tag]; rerender('tag-' + b.dataset.tag); });
-  const q = $('q'); if (q) q.oninput = () => { state.filter = q.value; const pos = q.selectionStart; rerender('q'); $('q').setSelectionRange(pos, pos); };
-  const msg = $('msg'); if (msg) msg.oninput = () => { state.msg = msg.value; };
-  const form = $('give');
-  if (form) form.onsubmit = async e => {
-    e.preventDefault(); if (!state.to || !state.tag) return;
-    const to = state.to, toName = state.data.students[to]?.name;
-    $('send').disabled = true;
-    try {
-      await store.sendThanks(state.code, state.sid, to, state.tag, (state.msg || '').trim());
-      Object.assign(state, { to: null, tag: null, msg: '' });
-      renderHome(false); toast(`התודה נשלחה ל${toName}!`); $('give-h').focus?.();
-    } catch (err) { console.error(err); $('send').disabled = false; toast('התודה לא נשלחה. כדאי לנסות שוב.'); }
+// ---------------- שלב 2: חשיפת הצוות ----------------
+function groupView() {
+  const { group } = ctx;
+  if (!group) return backRow('הצוות שלי', 'שלב 2') + `<section class="card reveal"><span class="orb" style="background:var(--primary);width:72px;height:72px;border-radius:22px">${icon('users', 34)}</span>
+    <h2 class="stage-h" style="font-size:24px">המורה מרכיב/ה את הקבוצות</h2><p class="muted">כשהקבוצות יהיו מוכנות, הצוות שלך יופיע כאן מיד.</p></section>`;
+  const ids = membersOf(group), roles = ids.map(id => group.members[id]), covered = [...new Set(roles)].filter(k => STR[k]);
+  const seen = sessionStorage.getItem('seen-' + ctx.gid); const anim = !seen && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try { sessionStorage.setItem('seen-' + ctx.gid, '1'); } catch { /* ignore */ }
+  const myRole = STR[group.members[ctx.sid]];
+  return backRow('הצוות שלי', 'שלב 2') + `
+  <section class="card reveal ${anim ? 'anim' : ''}" aria-labelledby="tn">
+    <div class="kicker">הצוות שלך</div><div class="team-name" id="tn">${esc(group.name)}</div>
+    <ul class="mates" style="width:100%;max-width:480px;text-align:right">${ids.map(mateLi).join('')}</ul>
+    <div><p style="font-weight:700;margin-bottom:6px">למה דווקא אתם?</p><div class="covers">${covered.map(k => `<span class="str-chip" style="background:${STR[k].soft};color:${STR[k].ink}"><span class="d" style="background:${STR[k].color}">${icon(STR[k].icon)}</span>${STR[k].name}</span>`).join('')}</div>
+      <p class="muted" style="margin-top:6px">כל אחד מביא חוזקה אחרת. ביחד יש לכם את כל מה שצריך.</p></div>
+    ${myRole ? `<div class="superpower" style="text-align:right;width:100%;max-width:480px"><span class="orb" style="background:${myRole.color}">${icon(myRole.icon)}</span>
+      <div><div class="kicker">התפקיד שלך</div><b style="font-family:var(--head);font-size:20px">${myRole.role}</b><div style="font-size:14px">${myRole.team}.</div></div></div>` : ''}
+  </section>`;
+}
+function wireGroup() {}
+
+// ---------------- תודות ----------------
+function thanksView() {
+  const { d, sid } = ctx, L = ctx.local;
+  const inbox = Object.values(d.inbox || {}).sort((a, b) => b.at - a.at), outbox = Object.values(d.outbox || {}).sort((a, b) => b.at - a.at);
+  const nameOf = id => d.students?.[id]?.name || 'חבר/ה לשעבר';
+  const all = Object.entries(d.students || {}).filter(([id]) => id !== sid).sort((a, b) => a[1].name.localeCompare(b[1].name, 'he'));
+  const groupIds = membersOf(ctx.group), mates = all.filter(([id]) => groupIds.includes(id)), others = all.filter(([id]) => !groupIds.includes(id));
+  const f = (L.filter || '').trim(), shown = list => f ? list.filter(([, s]) => s.name.includes(f)) : list;
+  const pick = ([id, s]) => `<button type="button" class="pick" role="radio" aria-checked="${L.to === id}" data-to="${id}" id="to-${id}">${avatar(id, s.name)}${esc(s.name)}</button>`;
+  const tags = d.content?.tags || [];
+  return backRow('תודות') + `<div class="grid2">
+  <section class="card" aria-labelledby="give-h"><h2 id="give-h">${icon('heart')}לתת תודה</h2>
+    <form id="give" style="display:grid;gap:14px">
+      <fieldset style="border:0;padding:0;margin:0"><legend class="lbl" id="to-l">למי?</legend>
+        ${all.length > 12 ? `<label class="sr-only" for="q">חיפוש לפי שם</label><input class="field" id="q" placeholder="חיפוש לפי שם" value="${esc(L.filter || '')}" style="margin-bottom:8px" autocomplete="off">` : ''}
+        <div role="radiogroup" aria-labelledby="to-l" style="display:grid;gap:8px">
+          ${mates.length ? `<div class="kicker">הצוות שלך</div><div class="pick-grid">${shown(mates).map(pick).join('')}</div><div class="kicker">כל הכיתה</div>` : ''}
+          <div class="pick-grid">${shown(others).map(pick).join('') || '<p class="muted">לא נמצא</p>'}</div></div></fieldset>
+      <fieldset style="border:0;padding:0;margin:0"><legend class="lbl" id="tag-l">על מה?</legend>
+        <div class="tags" role="radiogroup" aria-labelledby="tag-l">${tags.map((t, i) => `<button type="button" role="radio" aria-checked="${L.tag === t}" data-tag="${i}" id="tag-${i}">${esc(t)}</button>`).join('')}</div></fieldset>
+      <div><label class="lbl" for="msg">במילים שלך <span class="muted" style="font-weight:400">(לא חובה)</span></label>
+        <textarea class="field" id="msg" rows="2" maxlength="140" placeholder="למשל: בלי הרעיון שלך לא היינו…">${esc(L.msg || '')}</textarea></div>
+      <button class="btn" type="submit" id="send" ${L.to && L.tag ? '' : 'disabled'}>${icon('heart')}לשלוח תודה</button></form></section>
+  <div style="display:grid;gap:16px">
+    <section class="card" aria-labelledby="in-h"><h2 id="in-h">תודות שקיבלת</h2>
+      ${inbox.length ? `<ul class="thanks">${inbox.map(x => `<li>${avatar(x.from, nameOf(x.from))}<div class="bubble"><div class="hd">${esc(nameOf(x.from))}<span class="tag">${esc(x.tag)}</span><span style="font-weight:400;opacity:.8">${timeAgo(x.at)}</span></div>${x.text ? esc(x.text) : ''}</div></li>`).join('')}</ul>` : '<p class="empty">עוד אין תודות. הן יגיעו כשתעבדו יחד.</p>'}</section>
+    <section class="card" aria-labelledby="out-h"><h2 id="out-h">תודות ששלחת</h2>
+      ${outbox.length ? `<ul class="thanks">${outbox.slice(0, 6).map(x => `<li>${avatar(x.to, nameOf(x.to))}<div class="bubble sent"><div class="hd">ל${esc(nameOf(x.to))}<span class="tag">${esc(x.tag)}</span><span style="font-weight:400;opacity:.8">${timeAgo(x.at)}</span></div>${x.text ? esc(x.text) : ''}</div></li>`).join('')}</ul>` : '<p class="empty">כשתשלח/י תודה, היא תופיע כאן.</p>'}</section>
+  </div></div>`;
+}
+function wireThanks() {
+  const L = ctx.local;
+  document.querySelectorAll('[data-to]').forEach(b => b.onclick = () => { L.to = b.dataset.to; scheduleRender('to-' + L.to); });
+  document.querySelectorAll('[data-tag]').forEach(b => b.onclick = () => { L.tag = ctx.d.content.tags[+b.dataset.tag]; scheduleRender('tag-' + b.dataset.tag); });
+  const q = $('q'); if (q) q.oninput = () => { L.filter = q.value; scheduleRender('q'); };
+  $('msg').oninput = () => { L.msg = $('msg').value; };
+  $('give').onsubmit = async e => {
+    e.preventDefault(); if (!L.to || !L.tag) return;
+    const to = L.to, name = ctx.d.students[to]?.name; $('send').disabled = true;
+    try { await store.sendThanks(ctx.code, ctx.sid, to, L.tag, (L.msg || '').trim()); Object.assign(L, { to: null, tag: null, msg: '' }); toast(`התודה נשלחה ל${name}!`); scheduleRender('give-h'); }
+    catch (err) { console.error(err); $('send').disabled = false; toast('התודה לא נשלחה. כדאי לנסות שוב.'); }
   };
 }

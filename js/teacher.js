@@ -1,9 +1,10 @@
 // אפליקציית המורה: כיתות, תלמידים וקודים, תודות, ועריכת תוכן
 import { getStore, isDemo } from './store.js';
 import { $, esc, avatar, icon, toast, timeAgo, weekAgo } from './ui.js';
+import * as P from './t-panels.js';
 
 const app = $('app');
-const state = { user: null, code: null, data: null, tab: 'students', showPins: false, unsub: null, draft: null };
+const state = { user: null, code: null, data: null, tab: 'journey', showPins: false, unsub: null, draft: null, ui: {} };
 let store;
 
 init();
@@ -73,26 +74,35 @@ async function openClasses() {
 
 // ---------------- כיתה ----------------
 function openClass(code, tab) {
-  state.unsub?.(); state.code = code; state.tab = tab || 'students'; state.draft = null; state.data = null;
-  state.unsub = store.watchClassTeacher(code, data => {
-    if (!data) { toast('אין גישה לכיתה הזו.'); return openClasses(); }
+  state.unsub?.(); state.code = code; state.tab = tab || 'journey'; state.draft = null; state.data = null; state.ui = {};
+  state.unsub = store.watch(`classes/${code}`, data => {
+    if (!data?.meta) { toast('אין גישה לכיתה הזו.'); state.unsub?.(); return openClasses(); }
     const first = !state.data; state.data = data; renderClass(first);
   });
 }
-const TABS = [['students', 'תלמידים וקודים'], ['thanks', 'תודות'], ['content', 'תוכן לתלמידים']];
+const TABS = [['journey', 'המסע'], ['students', 'תלמידים וקודים'], ['strengths', 'חוזקות'], ['groups', 'צוותים ושיבוץ'],
+  ['game', 'משחק חימום'], ['overview', 'מעקב והתראות'], ['thanks', 'תודות'], ['content', 'תוכן']];
+// ההקשר שהלוחות מקבלים
+const T = {
+  get d() { return state.data; }, get base() { return `classes/${state.code}`; }, get state() { return state.ui; },
+  update: map => store.update(map), ts: () => store.ts(), toast, confirm: (...a) => confirmDlg(...a),
+  render: focusId => { renderClass(false); if (focusId) $(focusId)?.focus(); }, focus: id => setTimeout(() => $(id)?.focus(), 0),
+};
 function renderClass(first) {
-  const d = state.data, active = document.activeElement?.id, students = Object.keys(d.students || {}).length;
+  const d = state.data, active = document.activeElement?.id, n = Object.keys(d.students || {}).length;
+  const panels = { journey: P.journeyPanel, students: studentsPanel, strengths: P.strengthsPanel, groups: P.groupsPanel, game: P.gamePanel, overview: P.overviewPanel, thanks: thanksPanel, content: contentPanel };
   app.innerHTML = topbar() + `<main class="page">
     <div class="class-head">
-      <h1 tabindex="-1" id="h">${esc(d.meta.name)}</h1><span class="muted">${students} תלמידים</span><span style="flex:1"></span>
+      <h1 tabindex="-1" id="h">${esc(d.meta.name)}</h1><span class="muted">${n} תלמידים · שלב ${d.meta.stage || 1} · ${d.meta.mode === 'gifted' ? 'מחוננים' : 'רגיל'}</span><span style="flex:1"></span>
       <span class="codebox"><span class="lbl2">קוד כיתה</span><b>${esc(state.code)}</b>
         <button class="btn alt sm" type="button" id="proj-open">${icon('screen', 18)}הקרנה</button></span>
     </div>
     <div class="tabs" role="tablist" aria-label="אזורי הכיתה">${TABS.map(([k, t]) =>
       `<button type="button" role="tab" id="tab-${k}" aria-selected="${state.tab === k}" aria-controls="panel" tabindex="${state.tab === k ? 0 : -1}">${t}</button>`).join('')}</div>
-    <section id="panel" role="tabpanel" aria-labelledby="tab-${state.tab}">${state.tab === 'students' ? studentsPanel() : state.tab === 'thanks' ? thanksPanel() : contentPanel()}</section>
+    <section id="panel" role="tabpanel" aria-labelledby="tab-${state.tab}" style="display:grid;gap:16px">${panels[state.tab](T)}</section>
   </main>`;
   wireTop(); wireClass();
+  ({ journey: P.wireJourney, groups: P.wireGroups, game: P.wireGame, overview: P.wireOverview })[state.tab]?.(T);
   if (first) $('h').focus(); else if (active && $(active)) $(active).focus();
 }
 
@@ -115,7 +125,8 @@ function studentsPanel() {
         <div class="table-wrap"><table><thead><tr><th scope="col">שם</th><th scope="col">קוד אישי</th><th scope="col"><span class="sr-only">פעולות</span></th></tr></thead><tbody>
         ${list.map(([sid, s]) => `<tr><td><span style="display:inline-flex;gap:8px;align-items:center">${avatar(sid, s.name, '')}${esc(s.name)}</span></td>
           <td><span class="code-cell">${state.showPins ? esc(d.pins?.[sid] || '----') : '••••'}</span></td>
-          <td style="white-space:nowrap"><button class="btn-ghost" type="button" data-reset="${sid}" id="reset-${sid}" aria-label="קוד חדש ל${esc(s.name)}">${icon('refresh', 16)}קוד חדש</button>
+          <td style="white-space:nowrap"><button class="btn-ghost" type="button" data-note="${sid}" aria-label="הערה ל${esc(s.name)}">${icon('pen', 16)}${d.notes?.[sid] ? 'הערה ✓' : 'הערה'}</button>
+            <button class="btn-ghost" type="button" data-reset="${sid}" id="reset-${sid}" aria-label="קוד חדש ל${esc(s.name)}">${icon('refresh', 16)}קוד חדש</button>
             <button class="btn-ghost danger" type="button" data-remove="${sid}" aria-label="להסיר את ${esc(s.name)}">${icon('trash', 16)}</button></td></tr>`).join('')}
         </tbody></table></div>`
         : '<p class="empty">עוד אין תלמידים. מוסיפים שמות בטופס.</p>'}
@@ -123,19 +134,17 @@ function studentsPanel() {
 }
 
 function thanksPanel() {
-  const d = state.data, students = d.students || {}, all = Object.values(d.inbox || {}).flatMap(o => Object.values(o));
+  const d = state.data, students = d.students || {}, all = Object.values(d.inbox || {}).flatMap(o => Object.values(o || {}));
   const week = all.filter(x => x.at > weekAgo()), nameOf = id => students[id]?.name || 'הוסר/ה';
   const rows = Object.entries(students).map(([sid, s]) => ({ sid, name: s.name,
     got: week.filter(x => x.to === sid).length, gave: week.filter(x => x.from === sid).length }))
     .sort((a, b) => a.got - b.got || a.name.localeCompare(b.name, 'he'));
   const noneGot = rows.filter(r => r.got === 0).length, noneGave = rows.filter(r => r.gave === 0).length;
-  return `<div style="display:grid;gap:16px">
-    <div class="stat-row">
+  return `<div class="stat-row">
       <div class="card stat"><b>${week.length}</b><span>תודות השבוע</span></div>
-      <div class="card stat"><b class="${noneGot ? 'zero' : ''}">${noneGot}</b><span>תלמידים שעוד לא קיבלו תודה השבוע</span></div>
-      <div class="card stat"><b>${noneGave}</b><span>תלמידים שעוד לא נתנו תודה השבוע</span></div>
-    </div>
-    <p class="help">${icon('lock', 14)} הנתונים לפי תלמיד מוצגים רק לך. תלמידים רואים רק את התודות שלהם.</p>
+      <div class="card stat"><b class="${noneGot ? 'zero' : ''}">${noneGot}</b><span>עוד לא קיבלו תודה השבוע</span></div>
+      <div class="card stat"><b>${noneGave}</b><span>עוד לא נתנו תודה השבוע</span></div></div>
+    <p class="help">${icon('lock', 14)} הנתונים לפי תלמיד מוצגים רק לך.</p>
     <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));align-items:start">
       <section class="card" aria-labelledby="per-h"><h2 id="per-h">לפי תלמיד/ה <span class="side">השבוע</span></h2>
         ${rows.length ? `<div class="table-wrap"><table><thead><tr><th scope="col">שם</th><th scope="col">קיבל/ה</th><th scope="col">נתן/ה</th></tr></thead><tbody>
@@ -145,8 +154,7 @@ function thanksPanel() {
         ${all.length ? `<ul class="feed">${all.sort((a, b) => b.at - a.at).slice(0, 20).map(x =>
           `<li><b>${esc(nameOf(x.from))}</b> ל<b>${esc(nameOf(x.to))}</b> <span class="tag">${esc(x.tag)}</span> <span class="muted" style="font-size:13px">${timeAgo(x.at)}</span>${x.text ? `<div>${esc(x.text)}</div>` : ''}</li>`).join('')}</ul>`
           : '<p class="empty">עוד לא נשלחו תודות.</p>'}
-      </section>
-    </div></div>`;
+      </section></div>`;
 }
 
 function contentPanel() {
@@ -171,7 +179,6 @@ function contentPanel() {
 
 function wireClass() {
   const d = state.data;
-  // טאבים, כולל ניווט בחצים
   const tabs = [...document.querySelectorAll('[role=tab]')];
   tabs.forEach((t, i) => {
     t.onclick = () => { state.tab = t.id.slice(4); renderClass(false); $(t.id).focus(); };
@@ -184,7 +191,7 @@ function wireClass() {
     e.preventDefault();
     const names = $('names').value.split('\n').map(s => s.trim()).filter(Boolean).map(s => s.slice(0, 30));
     if (!names.length) return;
-    try { await store.addStudents(state.code, names); toast(`נוספו ${names.length} תלמידים`); $('names') && ($('names').value = ''); }
+    try { await store.addStudents(state.code, names); toast(`נוספו ${names.length} תלמידים`); if ($('names')) $('names').value = ''; }
     catch (err) { console.error(err); toast('ההוספה לא הצליחה. כדאי לנסות שוב.'); }
   };
   $('toggle-pins')?.addEventListener('click', () => { state.showPins = !state.showPins; renderClass(false); $('toggle-pins').focus(); });
@@ -198,6 +205,12 @@ function wireClass() {
     const sid = b.dataset.remove, name = d.students[sid].name;
     if (!await confirmDlg(`להסיר את ${name} מהכיתה?`, 'הקוד האישי יפסיק לעבוד. אי אפשר לבטל את הפעולה.', 'להסיר', true)) return;
     await store.removeStudent(state.code, sid); toast(`${name} הוסר/ה מהכיתה`);
+  });
+  document.querySelectorAll('[data-note]').forEach(b => b.onclick = async () => {
+    const sid = b.dataset.note, name = d.students[sid].name;
+    const text = await promptDlg(`הערה ל${name}`, 'מופיעה לתלמיד/ה בשלב "מה עשינו ביחד". כדאי לפתוח במשהו שעשה/תה טוב.', d.notes?.[sid] || '');
+    if (text == null) return;
+    await store.update({ [`classes/${state.code}/notes/${sid}`]: text.trim() ? text.trim().slice(0, 400) : null }); toast('ההערה נשמרה');
   });
 
   const form = $('content');
@@ -229,22 +242,45 @@ function confirmDlg(title, text, okLabel, danger) {
     dlg.showModal();
   });
 }
+function promptDlg(title, help, value) {
+  return new Promise(res => {
+    const dlg = document.createElement('dialog');
+    dlg.setAttribute('aria-labelledby', 'pd-h');
+    dlg.innerHTML = `<form method="dialog" class="dlg"><h2 id="pd-h">${esc(title)}</h2><p class="muted">${esc(help)}</p>
+      <label class="sr-only" for="pd-t">הטקסט</label><textarea class="field" id="pd-t" rows="4" maxlength="400">${esc(value)}</textarea>
+      <div class="acts"><button class="btn" value="ok">לשמור</button><button class="btn alt" value="cancel">ביטול</button></div></form>`;
+    document.body.appendChild(dlg);
+    dlg.addEventListener('close', () => { res(dlg.returnValue === 'ok' ? dlg.querySelector('textarea').value : null); dlg.remove(); });
+    dlg.showModal(); dlg.querySelector('textarea').focus();
+  });
+}
 
+// הקרנה על הלוח: קוד, צוותים ומפת כוכבים. בלי ציונים ובלי סימון של אף תלמיד.
 function openProjection() {
-  const url = location.href.replace(/teacher\.html.*$/, '');
+  const d = state.data, url = location.href.replace(/teacher\.html.*$/, '');
+  const groups = Object.values(d.groups || {});
   const el = document.createElement('div');
-  el.className = 'proj'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'הקרנת קוד הכיתה');
+  el.className = 'proj'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'הקרנה');
+  el.style.cssText = 'place-content:start;overflow:auto;padding-top:72px';
   el.innerHTML = `<button class="btn alt close" type="button">יציאה מהקרנה</button>
-    <p>נכנסים לצוות+ עם קוד הכיתה:</p><div class="big">${esc(state.code)}</div><p class="url">${esc(url.replace(/^https?:\/\//, ''))}</p>`;
+    <div style="display:flex;align-items:center;justify-content:center;gap:32px;flex-wrap:wrap;background:var(--bg);border-radius:28px;padding:20px 32px">
+      <p>נכנסים עם קוד הכיתה:</p><div class="big" style="font-size:clamp(72px,12vw,160px)">${esc(state.code)}</div><p class="url">${esc(url.replace(/^https?:\/\//, ''))}</p></div>
+    ${groups.length ? `<div style="display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));text-align:right">
+      <section><h2 style="font-family:var(--head);font-size:32px;font-weight:600;margin-bottom:12px">הצוותים שלנו</h2><div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">
+        ${groups.map(g => `<div style="background:#F8FAFC;border-radius:20px;padding:16px;border-top:8px solid ${['#2563EB', '#DB2777', '#7C3AED', '#059669', '#EA580C', '#0891B2', '#4F46E5', '#C2410C'][(g.color || 0) % 8]};font-size:22px">
+          <b style="font-family:var(--head);font-size:26px;display:block">${esc(g.name)}</b>${Object.keys(g.members || {}).map(id => esc(d.students?.[id]?.name || '')).join(' · ')}</div>`).join('')}</div></section>
+      <section><h2 style="font-family:var(--head);font-size:32px;font-weight:600;margin-bottom:12px">מפת הכוכבים שלנו</h2>${P.starMap(d, collaborationW(d), false)}</section></div>` : ''}`;
   const close = () => { el.remove(); document.removeEventListener('keydown', onKey); $('proj-open')?.focus(); };
   const onKey = e => { if (e.key === 'Escape') close(); };
   el.querySelector('button').onclick = close; document.addEventListener('keydown', onKey);
   document.body.appendChild(el); el.querySelector('button').focus();
 }
+import { collaborationEdges } from './model.js';
+const collaborationW = d => collaborationEdges({ groups: d.groups, history: d.history, game: d.game });
 
 function printCards() {
   const d = state.data, url = location.href.replace(/teacher\.html.*$/, '').replace(/^https?:\/\//, '');
-  $('print').innerHTML = Object.entries(d.students).sort((a, b) => a[1].name.localeCompare(b[1].name, 'he')).map(([sid, s]) => `<div class="pcard">
+  $('print').innerHTML = Object.entries(d.students || {}).sort((a, b) => a[1].name.localeCompare(b[1].name, 'he')).map(([sid, s]) => `<div class="pcard">
     <div class="n">${esc(s.name)}</div><div>כניסה לצוות+: ${esc(url)}</div>
     <div>קוד כיתה: <span class="c">${esc(state.code)}</span></div><div>קוד אישי: <span class="c">${esc(d.pins?.[sid] || '')}</span></div></div>`).join('');
   print();
