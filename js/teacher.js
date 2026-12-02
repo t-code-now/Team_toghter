@@ -78,6 +78,9 @@ function openClass(code, tab) {
   state.unsub = store.watch(`classes/${code}`, data => {
     if (!data?.meta) { toast('אין גישה לכיתה הזו.'); state.unsub?.(); return openClasses(); }
     const first = !state.data; state.data = data; renderClass(first);
+    // תלמידים חדשים מצטרפים אוטומטית לצוות קיים
+    const add = P.placeNewcomers(T);
+    if (add && !state.placing) { state.placing = true; store.update(add).then(() => toast(`${Object.keys(add).filter(k => k.includes('/groupOf/')).length} תלמידים חדשים שובצו לצוותים`)).finally(() => { state.placing = false; }); }
   });
 }
 const TABS = [['journey', 'המסע'], ['students', 'תלמידים וקודים'], ['strengths', 'חוזקות'], ['groups', 'צוותים ושיבוץ'],

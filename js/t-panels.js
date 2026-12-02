@@ -28,7 +28,7 @@ export function journeyPanel(T) {
       ${s.n === stage ? '<span class="chip" style="background:var(--primary);color:#fff">פתוח עכשיו</span>' : ''}</li>`).join('')}</ol>
     ${nextAction(T)}
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
-      ${stage < 6 ? `<button class="btn ${needsFirst(T) ? 'alt' : ''}" type="button" id="stage-next">לפתוח את שלב ${stage + 1}: ${STAGES[stage].title}</button>` : ''}
+      ${stage < 6 ? `<button class="btn ${needsFirst(T)?.tab ? 'alt' : ''}" type="button" id="stage-next">לפתוח את שלב ${stage + 1}: ${STAGES[stage].title}</button>` : ''}
       ${stage > 1 ? `<button class="btn alt" type="button" id="stage-prev">לחזור לשלב ${stage - 1}</button>` : ''}</div></section>
   <div style="display:grid;gap:16px">
     <section class="card" aria-labelledby="md-h"><h2 id="md-h">מצב כיתה</h2>
@@ -44,7 +44,7 @@ export function journeyPanel(T) {
 // מה צריך לפני שפותחים את השלב הבא (למשל צוותים)
 function needsFirst(T) {
   const d = T.d, stage = d.meta?.stage || 1, hasGroups = Object.keys(d.groups || {}).length > 0;
-  if (stage === 1 && !hasGroups) return { tab: 'groups', text: 'לפני שלב 2 צריך לאשר שיבוץ צוותים. אישור השיבוץ יפתח את שלב 2 אוטומטית.', btn: 'לשיבוץ הצוותים' };
+  if (stage === 1 && !hasGroups) return { auto: true, text: 'פתיחת שלב 2 תשבץ את כל הכיתה לצוותים אוטומטית. אחר כך אפשר לשנות שיבוץ של כל תלמיד/ה.' };
   if (stage === 2 && !d.game?.active) return { tab: 'game', text: 'בשלב 3 התלמידים משחקים בזוגות. הפעלת המשחק תפתח את שלב 3 אוטומטית.', btn: 'להפעלת המשחק' };
   if (stage >= 3 && !hasGroups) return { tab: 'groups', text: 'הפרויקט עובד בצוותים, ועוד אין צוותים.', btn: 'לשיבוץ הצוותים' };
   return null;
@@ -58,13 +58,17 @@ function nextAction(T) {
     4: 'הצוותים עובדים בלוח. כשהפרויקט מסתיים, פותחים את השיקוף.', 5: 'התלמידים רואים את מדד הצוות ומודים זה לזה.', 6: `${Object.keys(d.challenge || {}).length} מתוך ${n} בחרו אתגר.` }[stage];
   return `<div class="nudge" style="margin-top:12px;background:var(--primary-soft);color:#1E3A8A;display:grid;gap:8px">
     <b>הצעד הבא שלך</b><span>${ready}${need ? ' ' + need.text : stage < 6 ? ` כשמוכנים, פותחים את שלב ${stage + 1}.` : ' המסע הושלם. אפשר לשבץ צוותים חדשים לפרויקט הבא.'}</span>
-    ${need ? `<button class="btn sm" type="button" data-gotab="${need.tab}" style="justify-self:start">${need.btn}</button>` : stage === 6 ? '<button class="btn sm" type="button" data-gotab="groups" style="justify-self:start">לשיבוץ לפרויקט הבא</button>' : ''}</div>`;
+    ${need?.tab ? `<button class="btn sm" type="button" data-gotab="${need.tab}" style="justify-self:start">${need.btn}</button>` : stage === 6 ? '<button class="btn sm" type="button" data-gotab="groups" style="justify-self:start">לשיבוץ מחדש לפרויקט הבא</button>' : ''}</div>`;
 }
 export function wireJourney(T) {
   const d = T.d, stage = d.meta?.stage || 1, m = `${T.base}/meta`;
   document.querySelectorAll('[data-gotab]').forEach(b => b.onclick = () => T.goTab(b.dataset.gotab));
   $('stage-next')?.addEventListener('click', async () => {
     const next = STAGES[stage], need = needsFirst(T);
+    if (stage === 1 && !Object.keys(d.groups || {}).length) {
+      if (!await T.confirm('לפתוח את שלב 2: הצוות שלי?', 'המערכת תשבץ עכשיו את כל הכיתה לצוותים באופן אוטומטי. אחר כך אפשר לשנות שיבוץ של כל תלמיד/ה בלשונית "צוותים ושיבוץ".', 'לשבץ ולפתוח')) return;
+      await autoGroup(T, { openStage: true }); T.toast('הכיתה שובצה ושלב 2 נפתח. התלמידים מגלים עכשיו את הצוות.'); return T.goTab('groups');
+    }
     if (need && need.tab === 'groups') { T.toast(need.text); return T.goTab('groups'); }
     if (!await T.confirm(`לפתוח את שלב ${stage + 1}: ${next.title}?`, need ? need.text + ' אפשר לפתוח גם עכשיו.' : 'התלמידים יראו את השלב החדש מיד במסע שלהם.', 'לפתוח')) return;
     await T.update({ [`${m}/stage`]: stage + 1 }); T.toast(`שלב ${stage + 1} נפתח. התלמידים רואים אותו עכשיו.`);
@@ -92,91 +96,108 @@ export function strengthsPanel(T) {
 }
 
 // ================= צוותים ושיבוץ =================
+// השיבוץ אוטומטי. המורה יכול/ה לשנות שיבוץ של תלמיד/ה מסוים/ת: להעביר, להחליף או לשנות תפקיד.
+const NAMES = ['גשר', 'מגדלור', 'כוכב צפון', 'שורשים', 'מצפן', 'גל', 'אופק', 'ניצוץ'];
+const pastEdges = d => collaborationEdges({ history: d.history, game: d.game }); // בלי הצוותים הנוכחיים
 function groupStats(d, members, W) {
   const P = id => primaryOf(d.profiles?.[id]), prim = new Set(members.map(P).filter(Boolean));
-  let repeats = [];
+  const repeats = [];
   for (let i = 0; i < members.length; i++) for (let j = i + 1; j < members.length; j++) { const w = pastWeight(W, members[i], members[j]); if (w >= 2) repeats.push([members[i], members[j], w]); }
   return { missing: CORE.filter(k => !prim.has(k)), repeats, leads: members.filter(id => isLeader(d.profiles?.[id])) };
 }
-function groupCard(T, members, i, { editable = false, name, roles = {}, W }) {
-  const d = T.d, st = groupStats(d, members, W), color = GROUP_COLORS[i % GROUP_COLORS.length], pick = T.state.pick;
-  return `<section class="card" style="border-top:6px solid ${color};display:grid;gap:10px">
-    <div style="display:flex;align-items:center;gap:8px"><h3 style="font-family:var(--head);font-size:20px;font-weight:600">${esc(name)}</h3><span class="muted" style="font-size:14px">${members.length} תלמידים</span>
-      ${editable ? `<button class="btn-ghost" type="button" data-lock="${i}" aria-pressed="${!!T.state.locked?.[i]}" style="margin-inline-start:auto">${icon('lock', 16)}${T.state.locked?.[i] ? 'נעולה' : 'לנעול'}</button>` : ''}</div>
+// שיבוץ אוטומטי לכל הכיתה (הצוותים הקודמים נשמרים בהיסטוריה)
+export function autoGroupUpdates(T, { openStage = false } = {}) {
+  const d = T.d, all = ids(d), k = Math.max(1, Math.min(8, Math.round(all.length / 4)));
+  const res = proposeGroups({ ids: all, profiles: d.profiles || {}, W: collaborationEdges({ groups: d.groups, history: d.history, game: d.game }),
+    challenges: d.challenge || {}, k, mode: d.meta?.mode, seed: (Date.now() % 100000) + 7 });
+  const del = { [`${T.base}/groups`]: null, [`${T.base}/groupOf`]: null }, put = {};
+  if (d.groups) put[`${T.base}/history/h${Date.now()}`] = Object.fromEntries(Object.entries(d.groups).map(([g, x]) => [g, Object.fromEntries(membersOf(x).map(id => [id, true]))]));
+  res.groups.filter(m => m.length).forEach((m, i) => {
+    const gid = 'g' + Date.now().toString(36) + i;
+    put[`${T.base}/groups/${gid}`] = { name: NAMES[i % NAMES.length], color: i, members: assignRoles(m, d.profiles, d.challenge) };
+    m.forEach(id => { put[`${T.base}/groupOf/${id}`] = gid; });
+  });
+  if (openStage && (d.meta?.stage || 1) < 2) put[`${T.base}/meta/stage`] = 2;
+  return [del, put];
+}
+export async function autoGroup(T, opts) { const [del, put] = autoGroupUpdates(T, opts); await T.update(del); await T.update(put); }
+// תלמיד/ה חדש/ה מצטרף/ת אוטומטית לצוות שהכי מתאים: הקטן ביותר, ועדיף שחסרה בו החוזקה שלו/ה
+export function placeNewcomers(T) {
+  const d = T.d, groups = Object.entries(d.groups || {});
+  if (!groups.length) return null;
+  const missing = ids(d).filter(id => !d.groupOf?.[id]);
+  if (!missing.length) return null;
+  const size = Object.fromEntries(groups.map(([g, x]) => [g, membersOf(x).length])), upd = {};
+  missing.forEach(id => {
+    const p = primaryOf(d.profiles?.[id]);
+    const [gid, g] = groups.slice().sort(([a, ga], [b, gb]) => (size[a] - size[b]) || ((p && Object.values(ga.members || {}).includes(p) ? 1 : 0) - (p && Object.values(gb.members || {}).includes(p) ? 1 : 0)))[0];
+    const taken = new Set(Object.values(g.members || {})), role = (p && !taken.has(p)) ? p : (CORE.find(c => !taken.has(c)) || p || 'research');
+    upd[`${T.base}/groups/${gid}/members/${id}`] = role; upd[`${T.base}/groupOf/${id}`] = gid; size[gid]++;
+  });
+  return upd;
+}
+function groupCard(T, gid, g, W) {
+  const d = T.d, members = membersOf(g).filter(id => d.students?.[id]), st = groupStats(d, members, W), color = gColor(g), pick = T.state.pick;
+  const pickedHere = pick && members.includes(pick);
+  return `<section class="card" style="border-top:6px solid ${color};display:grid;gap:10px" aria-labelledby="gh-${gid}">
+    <div style="display:flex;align-items:center;gap:8px"><h3 id="gh-${gid}" style="font-family:var(--head);font-size:20px;font-weight:600">${esc(g.name)}</h3><span class="muted" style="font-size:14px">${members.length} תלמידים</span></div>
     <div class="covers" style="justify-content:flex-start">${CORE.map(k => st.missing.includes(k) ? `<span class="str-chip" style="background:#fff;color:var(--bad);box-shadow:inset 0 0 0 1.5px var(--bad)">${icon('x', 12)}${STR[k].name}</span>` : strChip(k)).join('')}</div>
-    <ul class="mates">${members.map(id => { const r = STR[roles[id]], ch = d.challenge?.[id];
-      const inner = `${avatar(id, d.students?.[id]?.name)}<div style="text-align:right"><b>${nm(d, id)}</b><div class="rl">${r ? r.role : ''}${primaryOf(d.profiles?.[id]) ? ` · ${STR[primaryOf(d.profiles[id])].name}` : ''}</div></div>
-        <span style="margin-inline-start:auto;display:flex;flex-direction:column;gap:2px;align-items:flex-end">${ch ? `<span class="chip" style="background:var(--primary-soft);color:var(--primary-press)">אתגר: ${{ role: 'תפקיד חדש', partner: 'שותף חדש', skill: 'מיומנות' }[ch.kind] || ''}</span>` : ''}
-        ${d.meta?.mode === 'gifted' && isLeader(d.profiles?.[id]) ? '<span class="chip" style="background:#EDE9FE;color:#5B21B6">מוביל/ה</span>' : ''}</span>`;
-      return editable && !T.state.locked?.[i] ? `<li><button type="button" class="mate pick" data-pick="${id}" data-g="${i}" id="pk-${id}" aria-pressed="${pick === id}" style="width:100%;${pick === id ? 'box-shadow:inset 0 0 0 2px var(--primary);background:var(--primary-soft)' : pick ? 'outline:2px dashed var(--primary);outline-offset:-2px' : ''}">${inner}</button></li>` : `<li class="mate">${inner}</li>`; }).join('')}</ul>
+    <ul class="mates">${members.map(id => { const ch = d.challenge?.[id], isPick = pick === id;
+      return `<li class="mate" style="${isPick ? 'box-shadow:inset 0 0 0 2px var(--primary);background:var(--primary-soft)' : pick && !pickedHere ? 'outline:2px dashed var(--primary);outline-offset:-2px' : ''};flex-wrap:wrap">
+        <button type="button" class="btn-ghost" data-pick="${id}" id="pk-${id}" aria-pressed="${isPick}" style="padding:0;gap:10px;color:inherit;font-weight:400;flex:1;justify-content:flex-start;min-width:150px"
+          aria-label="${nm(d, id)}: ${pick && !isPick && !pickedHere ? 'להחליף עם ' + nm(d, pick) : isPick ? 'נבחר/ה, לחיצה מבטלת' : 'לבחור כדי להעביר או להחליף'}">
+          ${avatar(id, d.students?.[id]?.name)}<span style="text-align:right"><b>${nm(d, id)}</b><span class="rl" style="display:block">${primaryOf(d.profiles?.[id]) ? 'חוזקה: ' + STR[primaryOf(d.profiles[id])].name : 'עוד בלי אבחון'}</span></span></button>
+        <label class="sr-only" for="role-${id}">תפקיד של ${nm(d, id)}</label>
+        <select class="field" id="role-${id}" data-role="${id}" data-gid="${gid}" style="width:auto;min-height:38px;padding:0 8px;font-size:14px">${CORE.map(k => `<option value="${k}" ${g.members[id] === k ? 'selected' : ''}>${STR[k].role}</option>`).join('')}</select>
+        ${ch || (d.meta?.mode === 'gifted' && isLeader(d.profiles?.[id])) ? `<span style="width:100%;display:flex;gap:4px;flex-wrap:wrap">${ch ? `<span class="chip" style="background:var(--primary-soft);color:var(--primary-press)">אתגר: ${{ role: 'תפקיד חדש', partner: 'שותף חדש', skill: 'מיומנות' }[ch.kind] || ''}</span>` : ''}${d.meta?.mode === 'gifted' && isLeader(d.profiles?.[id]) ? '<span class="chip" style="background:#EDE9FE;color:#5B21B6">מוביל/ה</span>' : ''}</span>` : ''}</li>`; }).join('')}</ul>
     ${st.repeats.map(([a, b, w]) => `<p class="nudge" style="font-size:13px">${icon('bell', 16)}${nm(d, a)} ו${nm(d, b)} כבר עבדו יחד ${w} פעמים</p>`).join('')}
     ${d.meta?.mode === 'gifted' && st.leads.length > 1 ? `<p class="nudge" style="font-size:13px">${icon('bell', 16)}${st.leads.length} מובילים באותה קבוצה</p>` : ''}
     ${!st.repeats.length && !st.missing.length ? `<p style="font-size:13px;background:var(--ok-soft);color:var(--ok-ink);border-radius:10px;padding:6px 8px">${icon('check', 14)} כל החוזקות מכוסות, ואין קליקות</p>` : ''}
-    ${editable && pick && !T.state.proposal[i].includes(pick) && !T.state.locked?.[i] ? `<button class="btn sm" type="button" data-moveto="${i}">להעביר את ${nm(d, pick)} לכאן</button>` : ''}</section>`;
+    ${pick && !pickedHere ? `<button class="btn sm" type="button" data-moveto="${gid}" id="mv-${gid}">${icon('next', 16)}להעביר את ${nm(d, pick)} לצוות הזה</button>` : ''}</section>`;
 }
 export function groupsPanel(T) {
-  const d = T.d, W = edgesOf(d), S = T.state;
-  if (S.proposal) {
-    const W2 = collaborationEdges({ history: { cur: Object.fromEntries(Object.entries(d.groups || {}).map(([g, x]) => [g, x.members])) , ...(d.history || {}) }, game: d.game });
-    return `<section class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">הצעת שיבוץ</h2>
-      <span class="muted" style="font-size:14px">חוזקות משלימות · שבירת קליקות · עדיפות למי שעוד לא עבד עם אחרים${d.meta?.mode === 'gifted' ? ' · פיזור מובילים' : ''} · אתגרים אישיים</span><span style="flex:1"></span>
-      <label class="sr-only" for="k-groups">מספר קבוצות</label><select class="field" id="k-groups" style="width:auto">${[2, 3, 4, 5, 6, 7, 8].filter(k => k <= Math.max(2, ids(d).length / 3)).map(k => `<option value="${k}" ${k === S.k ? 'selected' : ''}>${k} קבוצות</option>`).join('')}</select>
-      <button class="btn alt" type="button" id="reshuffle">הצעה אחרת</button><button class="btn" type="button" id="approve">${icon('check')}לאשר ולשלוח לתלמידים</button>
-      <button class="btn-ghost" type="button" id="cancel-prop">ביטול</button></section>
-      ${S.pick ? `<p class="nudge" role="status"><b>${nm(d, S.pick)}</b>&nbsp;נבחר/ה. לחיצה על תלמיד/ה בקבוצה אחרת תחליף ביניהם. <button class="btn-ghost" type="button" id="pick-cancel">ביטול</button></p>` : ''}
-      <div class="grid2" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">${S.proposal.map((m, i) => groupCard(T, m, i, { editable: true, name: S.names[i], roles: assignRoles(m, d.profiles, d.challenge), W: W2 })).join('')}</div>`;
-  }
-  const groups = Object.entries(d.groups || {}), noProfile = ids(d).filter(id => !d.profiles?.[id]).length;
-  return `<section class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">${icon('users')}הצוותים</h2><span style="flex:1"></span>
-      <button class="btn" type="button" id="new-groups" ${ids(d).length < 2 ? 'disabled' : ''}>${groups.length ? 'שיבוץ חדש לפרויקט הבא' : 'להציע שיבוץ'}</button></section>
-    ${noProfile ? `<p class="nudge">${icon('bell', 18)}${noProfile} תלמידים עוד לא סיימו את אבחון החוזקות. אפשר לשבץ, אבל השיבוץ יהיה מדויק יותר אחרי האבחון.</p>` : ''}
-    ${groups.length ? `<div class="grid2" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">${groups.map(([gid, g]) => groupCard(T, membersOf(g), g.color ?? 0, { name: g.name, roles: g.members, W })).join('')}</div>`
-      : '<p class="empty">עוד אין צוותים. המערכת תציע שיבוץ, ואת/ה מאשר/ת או משנה.</p>'}`;
+  const d = T.d, groups = Object.entries(d.groups || {}), W = pastEdges(d), noProfile = ids(d).filter(id => !d.profiles?.[id]).length, pick = T.state.pick;
+  if (!groups.length) return `<section class="card" style="display:grid;gap:12px;max-width:720px"><h2>${icon('users')}שיבוץ אוטומטי</h2>
+      <p>כשפותחים את שלב 2, המערכת משבצת את כל הכיתה לצוותים: חוזקות משלימות, שבירת קליקות, עדיפות למי שעוד לא עבד עם אחרים${d.meta?.mode === 'gifted' ? ', פיזור מובילים' : ''} והאתגרים האישיים. אחר כך אפשר לשנות שיבוץ של כל תלמיד/ה.</p>
+      ${noProfile ? `<p class="nudge">${icon('bell', 18)}${noProfile} תלמידים עוד לא סיימו את האבחון. השיבוץ יהיה מדויק יותר אחרי האבחון.</p>` : ''}
+      <button class="btn" type="button" id="auto-now" ${ids(d).length < 2 ? 'disabled' : ''} style="justify-self:start">${icon('users')}לשבץ אוטומטית עכשיו${(d.meta?.stage || 1) < 2 ? ' ולפתוח את שלב 2' : ''}</button></section>`;
+  return `<section class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">${icon('users')}הצוותים</h2>
+      <span class="muted" style="font-size:14px">השיבוץ נעשה אוטומטית. כדי לשנות: לוחצים על תלמיד/ה, ואז על תלמיד/ה בצוות אחר (החלפה) או "להעביר לצוות הזה". אפשר גם לשנות תפקיד. כל שינוי נשמר מיד.</span>
+      <span style="flex:1"></span><button class="btn alt" type="button" id="regroup">שיבוץ מחדש לכל הכיתה</button></section>
+    ${pick ? `<p class="nudge" role="status"><b>${nm(d, pick)}</b>&nbsp;נבחר/ה. לוחצים על תלמיד/ה בצוות אחר כדי להחליף ביניהם, או על "להעביר לצוות הזה". <button class="btn-ghost" type="button" id="pick-cancel">ביטול</button></p>` : ''}
+    <div class="grid2" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${groups.map(([gid, g]) => groupCard(T, gid, g, W)).join('')}</div>`;
 }
-const NAMES = ['גשר', 'מגדלור', 'כוכב צפון', 'שורשים', 'מצפן', 'גל', 'אופק', 'ניצוץ'];
 export function wireGroups(T) {
-  const d = T.d, S = T.state, W = edgesOf(d);
-  const build = () => {
-    const locked = (S.proposal || []).filter((_, i) => S.locked?.[i]);
-    const res = proposeGroups({ ids: ids(d), profiles: d.profiles || {}, W, challenges: d.challenge || {}, k: S.k, mode: d.meta?.mode, seed: S.seed, locked });
-    const out = []; let li = 0, fi = 0; const free = res.groups.slice(locked.length);
-    for (let i = 0; i < S.k; i++) out.push(S.locked?.[i] && S.proposal?.[i] ? locked[li++] : free[fi++] || []);
-    S.proposal = out; S.names ||= NAMES.slice(0, S.k);
-  };
-  $('new-groups')?.addEventListener('click', () => { S.k = Math.min(8, Math.max(2, Math.round(ids(d).length / 4))); S.seed = 7; S.locked = {}; S.names = NAMES.slice(0, S.k); S.proposal = null; build(); T.render(); });
-  $('k-groups')?.addEventListener('change', e => { S.k = +e.target.value; S.locked = {}; S.names = NAMES.slice(0, S.k); S.proposal = null; build(); T.render('k-groups'); });
-  $('reshuffle')?.addEventListener('click', () => { S.seed = (S.seed * 31 + 11) % 2147483647; build(); T.render('reshuffle'); });
-  $('cancel-prop')?.addEventListener('click', () => { S.proposal = null; S.pick = null; T.render(); });
-  $('pick-cancel')?.addEventListener('click', () => { S.pick = null; T.render(); });
-  document.querySelectorAll('[data-lock]').forEach(b => b.onclick = () => { S.locked ||= {}; S.locked[b.dataset.lock] = !S.locked[b.dataset.lock]; S.pick = null; T.render(b.id); });
-  document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
-    const id = b.dataset.pick, g = +b.dataset.g;
+  const d = T.d, S = T.state, B = T.base, gOf = id => d.groupOf?.[id];
+  $('auto-now')?.addEventListener('click', async () => { await autoGroup(T, { openStage: true }); T.toast((d.meta?.stage || 1) < 2 ? 'הכיתה שובצה ושלב 2 נפתח.' : 'הכיתה שובצה לצוותים.'); });
+  $('regroup')?.addEventListener('click', async () => {
+    if (!await T.confirm('שיבוץ מחדש לכל הכיתה?', 'כל התלמידים יקבלו צוותים חדשים. הצוותים הנוכחיים יישמרו בהיסטוריה (למפת הכוכבים), והלוחות של הפרויקט הנוכחי יוסתרו מהתלמידים.', 'לשבץ מחדש')) return;
+    S.pick = null; await autoGroup(T); T.toast('הכיתה שובצה מחדש.');
+  });
+  $('pick-cancel')?.addEventListener('click', () => { const id = S.pick; S.pick = null; T.render('pk-' + id); });
+  // תפקיד חדש למי שעובר/ת לצוות: החוזקה שלו/ה אם פנויה, אחרת תפקיד שחסר בצוות
+  const roleIn = (gid, id, exclude) => { const taken = new Set(Object.entries(d.groups[gid].members || {}).filter(([m]) => m !== exclude).map(([, r]) => r)), p = primaryOf(d.profiles?.[id]);
+    return p && !taken.has(p) ? p : CORE.find(c => !taken.has(c)) || p || 'research'; };
+  document.querySelectorAll('[data-pick]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.pick;
     if (!S.pick || S.pick === id) { S.pick = S.pick === id ? null : id; return T.render('pk-' + id); }
-    const from = S.proposal.findIndex(m => m.includes(S.pick));
-    if (from === g) { S.pick = id; return T.render('pk-' + id); }
-    const A = S.proposal[from], B = S.proposal[g]; A[A.indexOf(S.pick)] = id; B[B.indexOf(id)] = S.pick;
-    const moved = S.pick; S.pick = null; T.render('pk-' + moved);
+    const a = S.pick, ga = gOf(a), gb = gOf(id);
+    if (ga === gb) { S.pick = id; return T.render('pk-' + id); }
+    S.pick = null;
+    await T.update({ [`${B}/groups/${ga}/members/${a}`]: null, [`${B}/groups/${gb}/members/${id}`]: null,
+      [`${B}/groups/${gb}/members/${a}`]: roleIn(gb, a, id), [`${B}/groups/${ga}/members/${id}`]: roleIn(ga, id, a),
+      [`${B}/groupOf/${a}`]: gb, [`${B}/groupOf/${id}`]: ga });
+    T.toast(`${d.students[a].name} ו${d.students[id].name} הוחלפו`); T.focus('pk-' + a);
   });
-  document.querySelectorAll('[data-moveto]').forEach(b => b.onclick = () => {
-    const to = +b.dataset.moveto, from = S.proposal.findIndex(m => m.includes(S.pick)), id = S.pick;
-    S.proposal[from] = S.proposal[from].filter(x => x !== id); S.proposal[to].push(id); S.pick = null; T.render('pk-' + id);
+  document.querySelectorAll('[data-moveto]').forEach(b => b.onclick = async () => {
+    const to = b.dataset.moveto, id = S.pick, from = gOf(id); S.pick = null;
+    if (membersOf(d.groups[from]).length <= 1) return T.toast('אי אפשר להשאיר צוות ריק. אפשר להחליף במקום להעביר.');
+    await T.update({ [`${B}/groups/${from}/members/${id}`]: null, [`${B}/groups/${to}/members/${id}`]: roleIn(to, id), [`${B}/groupOf/${id}`]: to });
+    T.toast(`${d.students[id].name} עבר/ה לצוות ${d.groups[to].name}`); T.focus('pk-' + id);
   });
-  $('approve')?.addEventListener('click', async () => {
-    if (S.proposal.some(m => !m.length)) return T.toast('יש קבוצה ריקה. אפשר להעביר אליה תלמידים או לבחור פחות קבוצות.');
-    if (!await T.confirm('לשלוח את השיבוץ לתלמידים?', 'הצוותים הקודמים יישמרו בהיסטוריה (למפת הכוכבים), והלוחות של הפרויקט הקודם יוסתרו מהתלמידים.', 'לשלוח')) return;
-    const upd = {}, hid = 'h' + Date.now();
-    if (d.groups) upd[`${T.base}/history/${hid}`] = Object.fromEntries(Object.entries(d.groups).map(([g, x]) => [g, Object.fromEntries(membersOf(x).map(id => [id, true]))]));
-    upd[`${T.base}/groups`] = null; upd[`${T.base}/groupOf`] = null;
-    S.proposal.forEach((m, i) => {
-      const gid = 'g' + Date.now().toString(36) + i, roles = assignRoles(m, d.profiles, d.challenge);
-      upd[`${T.base}/groups/${gid}`] = { name: S.names[i], color: i, members: roles };
-      m.forEach(id => { upd[`${T.base}/groupOf/${id}`] = gid; });
-    });
-    // הפלטפורמה מבצעת את הכתיבות לפי הסדר: קודם מחיקה, אחר כך כתיבה
-    const del = Object.fromEntries(Object.entries(upd).filter(([, v]) => v === null)), put = Object.fromEntries(Object.entries(upd).filter(([, v]) => v !== null));
-    if ((d.meta?.stage || 1) < 2) put[`${T.base}/meta/stage`] = 2;
-    await T.update(del); await T.update(put);
-    S.proposal = null; S.pick = null; T.toast((d.meta?.stage || 1) < 2 ? 'השיבוץ נשלח ושלב 2 נפתח. התלמידים מגלים עכשיו את הצוות.' : 'השיבוץ נשלח. כל תלמיד/ה יגלה את הצוות במסע שלו/ה.');
+  document.querySelectorAll('[data-role]').forEach(sel => sel.onchange = async () => {
+    await T.update({ [`${B}/groups/${sel.dataset.gid}/members/${sel.dataset.role}`]: sel.value });
+    T.toast(`התפקיד של ${d.students[sel.dataset.role].name}: ${STR[sel.value].role}`); T.focus(sel.id);
   });
 }
 
