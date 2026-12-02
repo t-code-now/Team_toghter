@@ -83,6 +83,11 @@
             "at": {
               ".validate": "newData.val() <= now"
             },
+            "xp": {
+              "$k": {
+                ".validate": "auth != null && root.child('classes').child($code).child('teachers').child(auth.uid).val() === true && newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000 && $k.matches(/^(research|creative|writing|organize)$/)"
+              }
+            },
             "$other": {
               ".validate": false
             }
@@ -95,6 +100,7 @@
           ".read": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val()"
         },
         "history": {},
+        "archive": {},
         "game": {
           ".read": "auth != null && root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').isString() && root.child('classes').child($code).child('pinIndex').child(root.child('classes').child($code).child('sessions').child(auth.uid).child('pin').val()).val() === root.child('classes').child($code).child('sessions').child(auth.uid).child('sid').val()"
         },

@@ -56,12 +56,16 @@ rules = {"rules": {
     "profiles": {"$sid": {".read": OWN("$sid"), ".write": OWN("$sid"),
       ".validate": "newData.hasChildren(['scores'])",
       "scores": {"$k": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100 && $k.matches(/^(research|creative|writing|organize|systems|logic|lead)$/)"}},
-      "sup": {".validate": "newData.isString()"}, "at": {".validate": "newData.val() <= now"}, "$other": {".validate": False}}},
+      "sup": {".validate": "newData.isString()"}, "at": {".validate": "newData.val() <= now"},
+      # ניסיון בתפקידים: רק המורה מעדכן/ת (בפתיחת פרויקט חדש)
+      "xp": {"$k": {".validate": f"{TEACHER} && newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000 && $k.matches(/^(research|creative|writing|organize)$/)"}},
+      "$other": {".validate": False}}},
 
     # ---- שלב 2: קבוצות (המורה כותב/ת) ----
     "groups": {".read": VALID},
     "groupOf": {".read": VALID},
     "history": {},
+    "archive": {},
 
     # ---- שלב 3: משחק החימום ----
     "game": {".read": VALID},

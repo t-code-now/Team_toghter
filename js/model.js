@@ -85,7 +85,7 @@ export function proposeGroups({ ids, profiles = {}, W = {}, challenges = {}, k, 
       const st = stats(g);
       sc += st.covered.length * 10 + st.backup.length * 4 - st.missing.length * 12 + st.newPairs * 2 - st.repeat * 3;
       if (mode === 'gifted' && st.leads.length > 1) sc -= 15 * (st.leads.length - 1);
-      g.forEach(id => { if (isolated(id) && g.length > 1) sc += 3; if (challenges[id]?.kind === 'partner') sc += 2 * g.filter(m => m !== id && !pastWeight(W, id, m)).length; });
+      g.forEach(id => { if (isolated(id) && g.length > 1) sc += 3; if (challenges[id]?.partner || challenges[id]?.kind === 'partner') sc += 2 * g.filter(m => m !== id && !pastWeight(W, id, m)).length; });
     });
     return sc;
   }
@@ -110,7 +110,8 @@ export function proposeGroups({ ids, profiles = {}, W = {}, challenges = {}, k, 
 // תפקיד לכל חבר/ה: קודם מי שבחר/ה אתגר "תפקיד חדש", אחר כך לפי חוזקה ראשית, ואז משנית
 export function assignRoles(ids, profiles = {}, challenges = {}) {
   const taken = {}, out = {};
-  ids.forEach(id => { const want = challenges[id]?.kind === 'role' && challenges[id].role; if (want && !taken[want]) { taken[want] = id; out[id] = want; } });
+  // קודם הבחירה של התלמיד/ה לפרויקט הבא (להמשיך עם החוזקה, או לאתגר בחוזקה אחרת)
+  ids.forEach(id => { const want = challenges[id]?.role; if (want && STR[want] && !taken[want]) { taken[want] = id; out[id] = want; } });
   ids.forEach(id => { const p = primaryOf(profiles[id]); if (!out[id] && p && !taken[p]) { taken[p] = id; out[id] = p; } });
   ids.forEach(id => { const s = secondaryOf(profiles[id]); if (!out[id] && s && !taken[s]) { taken[s] = id; out[id] = s; } });
   ids.forEach(id => { if (!out[id]) { const free = CORE.find(c => !taken[c]); out[id] = free || primaryOf(profiles[id]) || 'research'; if (free) taken[free] = id; } });
