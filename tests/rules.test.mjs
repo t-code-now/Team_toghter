@@ -120,6 +120,12 @@ await t('אי אפשר לקרוא אתגר של אחרים', assertFails(get(ref
 await t('תלמיד/ה קורא/ת את ההערה מהמורה', assertSucceeds(get(ref(A2, `classes/${Q}/notes/s1`))));
 await t('תלמיד/ה לא כותב/ת הערה לעצמו/ה', assertFails(set(ref(A2, `classes/${Q}/notes/s1`), 'מצוין')));
 await t('תלמיד/ה לא קורא/ת היסטוריית צוותים', assertFails(get(ref(A2, `classes/${Q}/history`))));
+await t('חבר/ת צוות מסמן/ת תוצר כהושלם', assertSucceeds(set(ref(A2, `classes/${Q}/deliver/g1/0`), true)));
+await t('חבר/ת צוות רואה את סימוני התוצרים', assertSucceeds(get(ref(B2, `classes/${Q}/deliver/g1`))));
+await t('מי שלא בצוות לא מסמן תוצר', assertFails(set(ref(C2, `classes/${Q}/deliver/g1/1`), true)));
+await t('מי שלא בצוות לא רואה את הסימונים', assertFails(get(ref(C2, `classes/${Q}/deliver/g1`))));
+await t('ערך לא חוקי בסימון נדחה', assertFails(set(ref(A2, `classes/${Q}/deliver/g1/2`), 'כן')));
+await t('חבר/ת צוות מוחק/ת משימה של הצוות', assertSucceeds(set(ref(A2, `classes/${Q}/tasks/g1/k9`), { t: 'זמני', owner: 's1', str: 'research', col: 'todo' }).then(() => remove(ref(A2, `classes/${Q}/tasks/g1/k9`)))));
 
 console.log(`\n${pass} עברו, ${fail} נכשלו`);
 await env.cleanup(); process.exit(fail ? 1 : 0);

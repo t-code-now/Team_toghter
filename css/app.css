@@ -290,3 +290,11 @@ button.gcell { cursor: pointer; } button.gcell:hover { background: #E2E8F0; }
 .chal .orb { grid-row: span 3; }
 .chal b { font-family: var(--head); font-size: 18px; font-weight: 600; }
 .chal .how { font-size: 14px; color: var(--muted); }
+
+/* פרויקט: פאנל גדול בצד + לוח */
+.proj-layout { display: grid; gap: 16px; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 1100px) { .proj-layout { grid-template-columns: 300px minmax(0, 1fr); } .project-panel { position: sticky; top: 16px; } .proj-layout .kanban { grid-template-columns: repeat(4, minmax(140px, 1fr)); overflow: visible; } .proj-layout .ktask .acts .btn { padding: 0 10px; } }
+.project-panel { display: grid; gap: 12px; border-top: 6px solid var(--primary); }
+.project-panel h2 { font-family: var(--head); font-weight: 600; font-size: 26px; line-height: 1.2; margin: 0; }
+.deliver { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.deliver .opt { min-height: 46px; padding: 8px 12px; }

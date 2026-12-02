@@ -94,7 +94,7 @@ function syncSubs() {
   const { d, base, sid } = ctx, gid = d.groupOf?.[sid] || null;
   const need = {};
   if (gid) {
-    need.tasks = `${base}/tasks/${gid}`; need.decisions = `${base}/decisions/${gid}`; need.parking = `${base}/parking/${gid}`;
+    need.tasks = `${base}/tasks/${gid}`; need.decisions = `${base}/decisions/${gid}`; need.parking = `${base}/parking/${gid}`; need.deliver = `${base}/deliver/${gid}`;
     membersOf(d.groups?.[gid]).filter(id => id !== sid).forEach(id => { need['mi:' + id] = `${base}/inbox/${id}`; need['mr:' + id] = `${base}/results/${id}`; });
   }
   const pid = Object.entries(d.game?.pairs || {}).find(([, p]) => p.m?.[sid] != null)?.[0];

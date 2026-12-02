@@ -36,6 +36,9 @@ export function journeyPanel(T) {
       <p class="muted" style="font-size:14px;margin-top:10px">${mode === 'gifted' ? 'נוספים: 3 אתגרי אבחון (חשיבה מערכתית, בקרה לוגית, הובלה רעיונית), פיזור מובילים בשיבוץ, תפקיד משני, חניון רעיונות, התראת איזון, ומשחק חימום ברמה קשה.' : 'האבחון כולל 4 חוזקות ליבה, והמשחק ברמה רגילה.'}</p></section>
     <section class="card" aria-labelledby="pr-h"><h2 id="pr-h">הפרויקט</h2>
       <form id="proj" style="display:grid;gap:10px"><div><label class="lbl" for="p-name">שם הפרויקט</label><input class="field" id="p-name" maxlength="40" value="${esc(p.name || '')}" placeholder="למשל: עיר של מחר"></div>
+        <div><label class="lbl" for="p-desc">תיאור הפרויקט</label><textarea class="field" id="p-desc" rows="3" maxlength="400" placeholder="מה הצוותים עושים, ומה המטרה?">${esc(p.desc || '')}</textarea></div>
+        <div><label class="lbl" for="p-items">מה צריך להגיש</label><textarea class="field" id="p-items" rows="4" maxlength="600" placeholder="תוצר אחד בכל שורה, למשל:&#10;מצגת של 5 שקפים&#10;דגם של העיר">${esc((p.items || []).join('\n'))}</textarea>
+          <p class="help">התלמידים רואים את הפרויקט בגדול ליד לוח המשימות, ומסמנים תוצרים שהושלמו.</p></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label class="lbl" for="p-week">שבוע נוכחי</label><input class="field" id="p-week" type="number" min="1" max="20" value="${p.week || 1}"></div>
         <div><label class="lbl" for="p-weeks">מתוך</label><input class="field" id="p-weeks" type="number" min="1" max="20" value="${p.weeks || 5}"></div></div>
         <button class="btn" type="submit">לשמור</button></form></section>
@@ -78,7 +81,8 @@ export function wireJourney(T) {
   $('proj').onsubmit = async e => {
     e.preventDefault();
     const week = Math.max(1, +$('p-week').value || 1), weeks = Math.max(week, +$('p-weeks').value || week);
-    await T.update({ [`${m}/project`]: { name: $('p-name').value.trim().slice(0, 40), week, weeks } }); T.toast('נשמר');
+    const items = $('p-items').value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 12).map(x => x.slice(0, 80));
+    await T.update({ [`${m}/project`]: { name: $('p-name').value.trim().slice(0, 40), desc: $('p-desc').value.trim().slice(0, 400), items, week, weeks } }); T.toast('נשמר. התלמידים רואים את הפרויקט מיד.');
   };
 }
 

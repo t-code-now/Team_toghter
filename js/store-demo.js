@@ -2,7 +2,7 @@
 // שתי לשוניות באותו דפדפן (מורה ותלמיד) מסתנכרנות ביניהן, כדי שאפשר לבדוק את הזרימה המלאה.
 import { DEFAULT_CONTENT, randomClassCode, randomPin } from './store.js';
 
-const KEY = 'teamplus-demo-v2';
+const KEY = 'teamplus-demo-v3';
 const TEACHER = { uid: 'demo-teacher', name: 'המורה (הדגמה)' };
 const NAMES = ['יוני', 'נועה', 'איתי', 'מאיה', 'שירה', 'עומר', 'תמר', 'דניאל', 'אריאל', 'ליה', 'רועי', 'הדר', 'אלון', 'יעל', 'נדב', 'רוני'];
 
@@ -50,9 +50,11 @@ function seed() {
   const decisions = { g1: { d1: { q: 'איך נקרא לעיר שלנו?', by: 's1', at: now - 4 * 864e5,
     ideas: { s1: 'עיר החוזקות', s2: 'ירוקה', s3: 'עיר הגשרים', s4: 'נוף חדש' }, votes: { s1: 's3', s2: 's3', s3: 's3', s4: 's2' }, chosen: 's3' } } };
   const results = {}; ['s1', 's2', 's3', 's4', 's5', 's6', 's9', 's10', 's13'].forEach((sid, i) => { results[sid] = { w1: { score: 55 + (i * 9) % 40, at: now - 6 * 864e5 } }; });
-  return { classes: { K7M2: { meta: { name: 'ו׳2', createdAt: now, mode: 'regular', stage: 4, project: { name: 'עיר של מחר', week: 3, weeks: 5 } },
+  return { classes: { K7M2: { meta: { name: 'ו׳2', createdAt: now, mode: 'regular', stage: 4, project: { name: 'עיר של מחר', week: 3, weeks: 5,
+      desc: 'מתכננים עיר שבה נעים לחיות בעוד 30 שנה: איך זזים בה, איפה משחקים ואיך שומרים על הסביבה. בסוף מציגים את העיר לכיתה.',
+      items: ['שאלת חקר אחת לצוות', 'סקר בכיתה ותוצאות בטבלה', 'מפה של העיר', 'מצגת של 5 שקפים', 'הצגה לכיתה של 5 דקות'] } },
     teachers: { [TEACHER.uid]: true }, students, pins, pinIndex, content: DEFAULT_CONTENT, inbox, outbox,
-    groups, groupOf, profiles, tasks, decisions, results, notes: { s1: 'השבוע ראיתי שלפני שחילקת משימות שאלת את כל הצוות מה דעתם. בשבוע הבא כדאי לתת לאיתי להוביל את פגישת הפתיחה.' } } } };
+    groups, groupOf, profiles, tasks, decisions, results, deliver: { g1: { 0: true, 1: true } }, notes: { s1: 'השבוע ראיתי שלפני שחילקת משימות שאלת את כל הצוות מה דעתם. בשבוע הבא כדאי לתת לאיתי להוביל את פגישת הפתיחה.' } } } };
 }
 
 // ---- עזרים לגישה לפי נתיב, כמו ב־Firebase ----
