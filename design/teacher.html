@@ -139,6 +139,18 @@
   .trend svg { width: 14px; height: 14px; }
   .flag { font-size: 13px; font-weight: 700; color: var(--bad); }
 
+  /* ---- איזון ---- */
+  .bal-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .bal-team { background: #F8FAFC; border-radius: 16px; padding: 14px; display: grid; gap: 8px; }
+  .bal-team.warn { box-shadow: inset 0 0 0 2px var(--bad); }
+  .bal-team .h { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+  .bal-team .h .flag { margin-inline-start: auto; }
+  .bal-row { display: grid; grid-template-columns: 56px 1fr 52px; gap: 8px; align-items: center; font-size: 14px; }
+  .bal-row .b { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+  .bal-row .b i { display: block; height: 100%; border-radius: 5px; }
+  .bal-row .n { text-align: left; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .bal-row.hi .n { color: var(--bad); font-weight: 700; }
+
   /* ---- חלון הפעלת משחק ---- */
   dialog { border: 0; border-radius: 24px; padding: 0; width: min(520px, calc(100vw - 32px)); box-shadow: 0 24px 60px -12px rgba(15,23,42,.4); }
   dialog::backdrop { background: rgba(15,23,42,.45); }
@@ -238,6 +250,12 @@
         <tbody id="teams"></tbody>
       </table>
     </div>
+  </section>
+
+  <section class="card" aria-labelledby="bal-h">
+    <h2 id="bal-h">איזון תרומה בצוותים</h2>
+    <p class="muted" style="font-size:14px;margin-bottom:12px">משימות שהושלמו השבוע, לפי תלמיד. מעל 70% אצל תלמיד אחד מסומן באדום. התלמידים רואים רק התראה כללית, בלי שמות.</p>
+    <div class="bal-grid" id="bal-grid"></div>
   </section>
 </main>
 
@@ -437,7 +455,22 @@
   $('proj-close').onclick = closeProj;
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('proj').hidden) closeProj(); });
 
-  renderAlerts(); renderMap(); renderTeams();
+  // ---------- איזון תרומה ----------
+  const BAL = { 'גשר': { 'יוני': 0, 'נועה': 1, 'איתי': 0, 'מאיה': 4 }, 'מגדלור': { 'שירה': 2, 'עומר': 2, 'תמר': 1, 'דניאל': 1 },
+                'כוכב צפון': { 'אריאל': 2, 'ליה': 2, 'רועי': 1, 'הדר': 2 }, 'שורשים': { 'אלון': 1, 'יעל': 2, 'נדב': 1, 'רוני': 1 } };
+  function renderBalance() {
+    $('bal-grid').innerHTML = TEAMS.map(t => {
+      const b = BAL[t.name], tot = Object.values(b).reduce((a, x) => a + x, 0) || 1;
+      const rows = t.members.map(([n]) => ({ n, c: b[n] || 0, p: Math.round(100 * (b[n] || 0) / tot) }));
+      const warn = rows.some(r => r.p > 70);
+      return `<div class="bal-team ${warn ? 'warn' : ''}"><div class="h"><span class="team"><i style="background:${t.color}"></i>${t.name}</span>
+        ${warn ? '<span class="flag">השתלטות שקטה</span>' : '<span class="muted" style="font-weight:400;font-size:13px;margin-inline-start:auto">מאוזן</span>'}</div>
+        ${rows.map(r => `<div class="bal-row ${r.p > 70 ? 'hi' : ''}"><span>${r.n}</span><span class="b" aria-hidden="true"><i style="width:${r.p}%;background:${t.color}"></i></span>
+          <span class="n">${r.c} · ${r.p}%</span></div>`).join('')}</div>`;
+    }).join('');
+  }
+
+  renderAlerts(); renderMap(); renderTeams(); renderBalance();
 </script>
 </body>
 </html>
